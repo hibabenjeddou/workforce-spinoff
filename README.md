@@ -17,18 +17,17 @@ build (Python)  ->  hand-off (.dta)  ->  analysis and disclosure (Stata)  ->  pa
 
 ```
 code/
-  README.md, Makefile     how to run it (copied from oi-build's reference project)
-  build/
-    metafile.py           the build: one run("module", ...) line per step, every argument written out
-    modules/              copied from oi-build: sample_frame, income, demographics, underlying_data_checks,
-                          and what they import (utilities, db_schema, build_plan); filepaths.py is ours
-  analysis/
-    metafile.py           runs each analysis do-file in its own Stata session, then disclose_check.do
-    modules/              ours: one do-file per table or figure, named for what it releases
-    programs/             copied from oi-build: reg_disclose, sum_disclose, staggered_disclose,
-                          distribution_graph_disclose, disclose_check, nomiss, run_stata.py; filepaths.do is ours
-data/                     the databank the build reads (gitignored; synthetic on the outside)
-output/                   build/, release/, support/ (gitignored)
+  build/              Python: metafile.py, and modules/ (oi-build copies: income, demographics; filepaths.py is ours)
+  analysis/           Stata: metafile.py, modules/ (one do-file per table or figure), programs/ (oi-build
+                      disclosure commands: sum_disclose, reg_disclose, disclose_check, nomiss; filepaths.do is ours)
+data/
+  raw/                the databank (synthetic on the outside) and the participant list    gitignored
+  derived/            what the build writes: parquet, and the .dta the analysis reads     gitignored
+output/
+  results/            released tables (analysis.xlsx, a tab per module)
+  figures/            released figures
+  support/            unrounded values and true counts for the disclosure officer; never released
+tests/                tests for code written here
 ```
 
 Every copied file starts with a line saying it came from oi-build. We do not edit copies; if a module needs
@@ -45,8 +44,8 @@ a change, the change is marked under that line.
 
 ```bash
 pip install -r code/build/requirements.txt
-python code/build/metafile.py        # the build, parquet under output/build/, .dta beside each handed-off file
-python code/analysis/metafile.py     # the analysis, needs Stata
+python code/build/metafile.py        # data/raw -> data/derived
+python code/analysis/metafile.py     # data/derived -> output/, needs Stata
 ```
 
 ## Status

@@ -2,9 +2,8 @@
 Build: the data the analysis reads.
 
     The question    What did the workforce RCTs do to adults' income, and who was in them?
-    The build       sample_frame -> income, demographics, then the .dta that the analysis modules read.
-                    underlying_data_checks runs once per databank, before the first build.
-    The output      output/build/ in this project, one file per line below.
+    The build       income, demographics, then the .dta that the analysis modules read.
+    The output      data/derived/ in this project, one file per line below.
 
 The run(...) lines are not written yet. Each one takes values that decide who is in the sample or how
 income is measured (cohorts, ages or years, real dollars, how a missing year is treated), and those are
@@ -12,7 +11,7 @@ the project's to choose, not the module defaults'. Write them here, one run() li
 order, with every argument written out and a comment on each. Where the data are, and where the build
 writes, is modules/filepaths.py.
 
-The modules are in modules/: sample_frame, income, demographics, underlying_data_checks. A module that is
+The modules are in modules/: income, demographics. A module that is
 not there needs copying from the oi-build repo (python <oi-build>/templates/new_project.py <project>
 --add <module>).
 
@@ -43,7 +42,7 @@ PREVIEW_ROWS = 5
 steps = Steps()                      # each line runs here, or one at a time for make (modules/build_plan.py)
 run, handoff = steps.run, steps.handoff
 
-paths = filepaths(debug=DEBUG)       # output/build, or output/debug/pik_ends_<DEBUG>/build for a debug run
+paths = filepaths(debug=DEBUG)       # data/derived, or data/derived/debug/pik_ends_<DEBUG> for a debug run
 preview_outputs(PREVIEW, PREVIEW_ROWS)
 
 # ======== THE BUILD

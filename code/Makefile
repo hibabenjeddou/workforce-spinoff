@@ -20,7 +20,7 @@ PYTHON ?= $(firstword $(wildcard $(ROOT)/.venv/Scripts/python.exe $(ROOT)/.venv/
 # quoted, so PYTHON may be a path with spaces in it: PYTHON="C:/Users/me/My Files/.venv/Scripts/python.exe"
 BUILD := "$(PYTHON)" build/metafile.py
 ANALYZE := "$(PYTHON)" analysis/metafile.py
-PLAN := output/build/steps.mk
+PLAN := data/derived/steps.mk
 ANALYZED := $(ROOT)/output/analysis/disclose_check.log
 
 .PHONY: all build analysis plan
@@ -44,7 +44,7 @@ build: $(BUILD_OUTPUTS)
 comma := ,
 ANALYSIS_WORDS := $(subst ", ,$(subst $(comma), ,$(foreach f,$(wildcard analysis/modules/*.do),$(file < $(f)))))
 ANALYSIS_READS := $(sort $(notdir $(filter %.dta,$(foreach w,$(ANALYSIS_WORDS),$(if $(findstring build/,$(w)),$(w))))))
-ANALYSIS_INPUTS := $(or $(addprefix $(ROOT)/output/build/,$(ANALYSIS_READS)),$(BUILD_OUTPUTS))
+ANALYSIS_INPUTS := $(or $(addprefix $(ROOT)/data/derived/,$(ANALYSIS_READS)),$(BUILD_OUTPUTS))
 
 # the analysis discloses as it goes: the log of its last line, disclose_check, is what make follows, and a
 # module that stops on an error stops the run before that line, so the analysis is run again next time

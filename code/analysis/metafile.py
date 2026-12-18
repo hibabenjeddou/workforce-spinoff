@@ -7,7 +7,7 @@ after all of them. It runs them on this machine or, with JOB = "submit", as PBS 
 Each line runs one do-file through programs/run_stata.py, from the project's root: a module of modules/,
 which sets up Stata itself (its first two lines put programs/ on the adopath and run filepaths.do), and
 last disclose_check.do. The jobs run in turn and never at the same time, because every module writes its
-own tab of the same release and support workbooks (output/release/analysis.xlsx), and disclose_check reads
+own tab of the same release and support workbooks (output/results/analysis.xlsx), and disclose_check reads
 them all. A module that stops with an error stops the run, and no line after it runs. Each line's Stata
 log is in output/analysis/<name>.log.
 

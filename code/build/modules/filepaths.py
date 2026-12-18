@@ -11,9 +11,10 @@ utilities.SOURCES starts from these, and a module reads them through it without 
 
 Where the build writes: everything under output/, relative to the root the metafiles run from.
 filepaths(debug=DEBUG) returns the folders:
-    output    output/, where an example metafile names its own files
-    build     output/build/, the build's outputs and the .dta files the analysis reads
-    release   output/release/, what the analysis releases
+    output    output/
+    build     data/derived/, the build's outputs and the .dta files the analysis reads
+    release   output/results/, the tables the analysis releases
+    figures   output/figures/, the figures the analysis releases
     support   output/support/, what goes with the request and is never released
 A debug run moves all four under output/debug/pik_ends_<DEBUG>/, never over real outputs, and reads a
 small cut of the databank: the extract is built here, once, and SOURCES is pointed at it for the rest of
@@ -26,7 +27,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 # ======== where the build reads
-DATA_DIR = Path("data")                # the databank root, holding partitioned/{cohort}/
+DATA_DIR = Path("data/raw")            # the databank root (partitioned/{cohort}/) and the participant list
 # the public tables: prepared from the pinned public sources by code/public/metafile.py tables. Beside the
 # databank unless PUBLIC_TABLES_DIR says otherwise -- in a project, DATA_DIR is the real databank, shared
 # and read-only, and the public tables are prepared once and shared too, but are not part of it
@@ -39,22 +40,24 @@ ATLAS_DIR = PUBLIC_DIR / "atlas"           # Opportunity Atlas, {level}_outcomes
 COVARIATES_DIR = PUBLIC_DIR / "covariates" # county and CZ covariates, one row per place (docs/public_tables_design.md)
 
 # ======== where the build writes
-OUTPUT = Path("output")                # everything the build and the analysis write goes under here
+OUTPUT = Path("output")                # what the analysis releases: results/, figures/, support/
+DERIVED = Path("data/derived")         # what the build writes: parquet, and the .dta the analysis reads
 
 
 def filepaths(debug: str | None = None) -> SimpleNamespace:
     # here rather than at the top: utilities reads the constants above, so it imports this file first
     from utilities import debug_databank, set_sources
 
-    output = OUTPUT
+    output, derived = OUTPUT, DERIVED
     databank = DATA_DIR                  # the real one, unless this is a debug run
     if debug:
         output = output / "debug" / f"pik_ends_{debug}"
-        databank = debug_databank(DATA_DIR, suffix=debug, extract=output / "databank")
+        derived = derived / "debug" / f"pik_ends_{debug}"
+        databank = debug_databank(DATA_DIR, suffix=debug, extract=derived / "databank")
 
     # set every time, not only for a debug run: re-running SETTINGS with DEBUG turned back off has to
     # put the modules back on the real databank, or the rest of the session would quietly stay on the
     # extract while writing to the real output folder
     set_sources(databank=databank)
-    return SimpleNamespace(output=output, build=output / "build", release=output / "release",
-                           support=output / "support")
+    return SimpleNamespace(output=output, build=derived, release=output / "results",
+                           figures=output / "figures", support=output / "support")
