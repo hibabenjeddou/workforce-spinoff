@@ -48,4 +48,3 @@ preview_outputs(PREVIEW, PREVIEW_ROWS)
 
 # ======== THE HAND-OFF TO STATA
 # Only if an analysis script needs a .dta: add a handoff(<file>) line for each build file it opens.
-# an analysis module opens.
