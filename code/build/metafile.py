@@ -2,7 +2,7 @@
 Build: the data the analysis reads.
 
     The question    What did the workforce RCTs do to adults' income, and who was in them?
-    The build       income, demographics, then the .dta that the analysis modules read.
+    The build       income, demographics, then whatever the analysis scripts read.
     The output      data/derived/ in this project, one file per line below.
 
 The run(...) lines are not written yet. Each one takes values that decide who is in the sample or how
@@ -38,7 +38,7 @@ JOB = None                           # None runs every module here; "submit" sen
 PREVIEW = True                       # after each module, print what it wrote
 PREVIEW_ROWS = 5
 
-steps = Steps()                      # each line runs here, or one at a time for make (modules/build_plan.py)
+steps = Steps()                      # each line runs here (build_plan.py)
 run, handoff = steps.run, steps.handoff
 
 paths = filepaths(debug=DEBUG)       # data/derived, or data/derived/debug/pik_ends_<DEBUG> for a debug run
@@ -47,5 +47,5 @@ preview_outputs(PREVIEW, PREVIEW_ROWS)
 # ======== THE BUILD
 
 # ======== THE HAND-OFF TO STATA
-# the analysis modules read .dta, from the full build. Add a handoff(<file>) line for each build file
+# Only if an analysis script needs a .dta: add a handoff(<file>) line for each build file it opens.
 # an analysis module opens.
