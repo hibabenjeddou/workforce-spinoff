@@ -9,14 +9,13 @@ The run(...) lines are not written yet. Each one takes values that decide who is
 income is measured (cohorts, ages or years, real dollars, how a missing year is treated), and those are
 the project's to choose, not the module defaults'. Write them here, one run() line per module, in run
 order, with every argument written out and a comment on each. Where the data are, and where the build
-writes, is modules/filepaths.py.
+writes, is filepaths.py.
 
-The modules are in modules/: income, demographics. A module that is
-not there needs copying from the oi-build repo (python <oi-build>/templates/new_project.py <project>
---add <module>).
+The scripts sit beside this file: income.py and demographics.py (copied from oi-build), and what they
+import (utilities.py, db_schema.py, build_plan.py). filepaths.py is ours. A script that is not here
+needs copying from the oi-build repo.
 
-Run it from anywhere: python code/build/metafile.py. Or run the build and the analysis together with make,
-from code/: see code/Makefile.
+Run it from anywhere: python code/build/metafile.py.
 '''
 
 # ======== IMPORTS
@@ -27,7 +26,7 @@ from pathlib import Path
 # the build's paths are relative to the project's root, so start there, wherever this was run from
 ROOT = Path(__file__).resolve().parents[2]
 os.chdir(ROOT)
-sys.path.insert(0, str(Path(__file__).resolve().parent / "modules"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from build_plan import Steps
 from filepaths import filepaths

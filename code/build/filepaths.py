@@ -13,9 +13,8 @@ Where the build writes: everything under output/, relative to the root the metaf
 filepaths(debug=DEBUG) returns the folders:
     output    output/
     build     data/derived/, the build's outputs and the .dta files the analysis reads
-    release   output/results/, the tables the analysis releases
-    figures   output/figures/, the figures the analysis releases
-    support   output/support/, what goes with the request and is never released
+    results   output/results/, the tables the analysis writes
+    figures   output/figures/, the figures the analysis writes
 A debug run moves all four under output/debug/pik_ends_<DEBUG>/, never over real outputs, and reads a
 small cut of the databank: the extract is built here, once, and SOURCES is pointed at it for the rest of
 the session, so every module below follows without a line saying so.
@@ -40,7 +39,7 @@ ATLAS_DIR = PUBLIC_DIR / "atlas"           # Opportunity Atlas, {level}_outcomes
 COVARIATES_DIR = PUBLIC_DIR / "covariates" # county and CZ covariates, one row per place (docs/public_tables_design.md)
 
 # ======== where the build writes
-OUTPUT = Path("output")                # what the analysis releases: results/, figures/, support/
+OUTPUT = Path("output")                # what the analysis writes: results/, figures/
 DERIVED = Path("data/derived")         # what the build writes: parquet, and the .dta the analysis reads
 
 
@@ -59,5 +58,4 @@ def filepaths(debug: str | None = None) -> SimpleNamespace:
     # put the modules back on the real databank, or the rest of the session would quietly stay on the
     # extract while writing to the real output folder
     set_sources(databank=databank)
-    return SimpleNamespace(output=output, build=derived, release=output / "results",
-                           figures=output / "figures", support=output / "support")
+    return SimpleNamespace(output=output, build=derived, results=output / "results", figures=output / "figures")

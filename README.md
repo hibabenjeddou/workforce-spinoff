@@ -10,42 +10,41 @@ The only input taken from the workforce project is the list of participants: pik
 and treatment status. Everything else is pulled from the databank by the build.
 
 ```
-build (Python)  ->  hand-off (.dta)  ->  analysis and disclosure (Stata)  ->  paper output (LaTeX)
+build (Python)  ->  data/derived  ->  analysis  ->  output/results, output/figures  ->  PDF
 ```
 
 ## Layout
 
 ```
 code/
-  build/              Python: metafile.py, and modules/ (oi-build copies: income, demographics; filepaths.py is ours)
-  analysis/           Stata: metafile.py, modules/ (one do-file per table or figure), programs/ (oi-build
-                      disclosure commands: sum_disclose, reg_disclose, disclose_check, nomiss; filepaths.do is ours)
+  build/              Python scripts: metafile.py runs income.py and demographics.py (oi-build copies, with
+                      utilities.py, db_schema.py, build_plan.py); filepaths.py is ours
+  analysis/           scripts for the summary table and the impact figure; to be written
 data/
   raw/                the databank (synthetic on the outside) and the participant list    gitignored
-  derived/            what the build writes: parquet, and the .dta the analysis reads     gitignored
+  derived/            what the build writes                                                gitignored
 output/
-  results/            released tables (analysis.xlsx, a tab per module)
-  figures/            released figures
-  support/            unrounded values and true counts for the disclosure officer; never released
+  results/            tables
+  figures/            figures
 tests/                tests for code written here
+.claude/              CLAUDE.md, to be filled in
 ```
 
-Every copied file starts with a line saying it came from oi-build. We do not edit copies; if a module needs
-a change, the change is marked under that line.
+Every copied file starts with a line saying it came from oi-build. We do not edit copies; if a script needs
+a change, the change is marked under that line. Disclosure (release from inside Census) is not part of this
+stage: the build runs on a synthetic databank on the outside.
 
 ## Rules for the outside
 
 - Only synthetic data is ever committed or referenced. No raw tax variable names, values or counts appear in
   code comments, docs, commit messages or issues.
 - `output/` and `data/` never enter version control.
-- `output/support/` is for the disclosure officer and is never released.
 
 ## Running it
 
 ```bash
 pip install -r code/build/requirements.txt
 python code/build/metafile.py        # data/raw -> data/derived
-python code/analysis/metafile.py     # data/derived -> output/, needs Stata
 ```
 
 ## Status
