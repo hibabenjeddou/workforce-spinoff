@@ -1,6 +1,6 @@
 # analysis
 
-Scripts that read data/derived and write output/results and output/figures. Nothing here yet.
+Scripts that read data/derived and write the tables and figures to results/. Nothing here yet.
 
 Planned, one script per result:
 - participant_summary: the summary-stats table of the RCT sample (count, gender, age, pre-program earnings)

@@ -1,7 +1,12 @@
-output/
+results/*
+!results/.gitkeep
+paper/*.aux
+paper/*.out
+paper/*.pdf
 __pycache__/
 *.pyc
 .venv/
 *.log
 data/raw/
 data/derived/
+.claude/skills/ire-coding/

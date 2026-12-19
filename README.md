@@ -10,7 +10,7 @@ The only input taken from the workforce project is the list of participants: pik
 and treatment status. Everything else is pulled from the databank by the build.
 
 ```
-build (Python)  ->  data/derived  ->  analysis  ->  output/results, output/figures  ->  PDF
+build (Python)  ->  data/derived  ->  analysis  ->  results/  ->  paper/ (LaTeX)  ->  PDF
 ```
 
 ## Layout
@@ -23,11 +23,11 @@ code/
 data/
   raw/                the databank (synthetic on the outside) and the participant list    gitignored
   derived/            what the build writes                                                gitignored
-output/
-  results/            tables
-  figures/            figures
+results/              the tables and figures the analysis writes (figures too)             gitignored
+paper/                the LaTeX that assembles results/ into the PDF; the .tex is tracked,
+                      build artifacts (.aux, .log, .out, .pdf) are not
 tests/                tests for code written here
-.claude/              CLAUDE.md, to be filled in
+.claude/              CLAUDE.md, to be filled in; skills/ire-coding
 ```
 
 Every copied file starts with a line saying it came from oi-build. We do not edit copies; if a script needs
@@ -38,7 +38,7 @@ stage: the build runs on a synthetic databank on the outside.
 
 - Only synthetic data is ever committed or referenced. No raw tax variable names, values or counts appear in
   code comments, docs, commit messages or issues.
-- `output/` and `data/` never enter version control.
+- `results/` and `data/` never enter version control.
 
 ## Running it
 
