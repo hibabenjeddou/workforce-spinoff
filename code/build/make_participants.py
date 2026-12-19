@@ -52,11 +52,11 @@ from filepaths import DATA_DIR, DERIVED
 
 # ======== SETTINGS
 SOURCE = Path(os.environ.get("WF_DEIDENTIFIED", DATA_DIR))   # holds ERA/, STED/, WorkAdvance/, SEIS/, PACE/
-SEED = 20261219                          # the PIK shuffle
-COHORT_MIN, COHORT_MAX = 1900, 2017      # the birth cohorts the databank holds (oi-build generator)
-AGE_MIN, AGE_MAX = 16, 80                # age at enrollment outside these is flagged
-WA_SITES = {"1": "PS", "2": "SN", "3": "TE", "4": "MS"}                  # Per Scholas, St Nicks, Towards Employment, Madison
-SEIS_SITES = {"1": "JVS", "2": "PS", "3": "WRTP", "4": "QP"}             # JVS Boston, Per Scholas NYC, WRTP, Project QUEST
+SEED = 20261219                          # choice 16: the PIK shuffle
+COHORT_MIN, COHORT_MAX = 1900, 2017      # choice 12: the birth cohorts the databank holds (oi-build generator)
+AGE_MIN, AGE_MAX = 16, 80                # choice 14: age at enrollment outside these is flagged
+WA_SITES = {"1": "PS", "2": "SN", "3": "TE", "4": "MS"}                  # choice 7: Per Scholas, St Nicks, Towards Employment, Madison
+SEIS_SITES = {"1": "JVS", "2": "PS", "3": "WRTP", "4": "QP"}             # choice 7: JVS Boston, Per Scholas NYC, WRTP, Project QUEST
 KEEP = ["source_id", "program", "site", "enroll_year", "treated", "yob", "arm"]
 
 for folder in ("ERA", "STED", "WorkAdvance", "SEIS", "PACE"):
@@ -72,6 +72,9 @@ def read(path, columns):
 YOB = pl.col("yob").cast(pl.Float64, strict=False).cast(pl.Int32)    # year of birth as a number; blank or text -> null
 
 # ======== THE PROGRAMS: each one gives source_id, program, site, enroll_year, treated, yob (and arm, STED's racode)
+# Which programs are here is choice 1 (the others are pending, choice 2); each one's treated rule is choice 3,
+# its enroll_year rule choice 8 (PACE: choice 9), its sites choice 7. No program is filtered on later status
+# (choice 11), and ERA keeps every year (choice 10).
 # ERA: enrolled at the date of random assignment (radate); treated = either program arm (P1 or P2), control = C
 era = read("ERA/era_deidentified_nov2025.csv", ["id", "racode", "radate", "site", "yob"]).select(
     source_id="id", program=pl.lit("ERA"), site="site",
@@ -111,7 +114,7 @@ pace = read("PACE/yearup_pace_deidentified_jan2020.csv", ["contact_id", "pace_gr
     treated=pl.col("pace_group").replace_strict({"PACE - Treatment": 1, "PACE - Control": 0}, return_dtype=pl.Int8),
     yob=YOB, arm=pl.lit(None, pl.String))
 
-# ======== STACK, ONE ROW PER SOURCE ID
+# ======== STACK, ONE ROW PER SOURCE ID (choices 4, 5)
 # a source id seen twice in a program (ERA, PACE) keeps its earliest enrollment year, the first row on a tie; no
 # other special-casing. STED's ids are unique, so its Los Angeles control is still one row here
 people = (pl.concat([p.select(KEEP) for p in (era, sted, workadvance, seis, pace)])
@@ -119,7 +122,7 @@ people = (pl.concat([p.select(KEEP) for p in (era, sted, workadvance, seis, pace
           .unique(subset=["program", "source_id"], keep="first", maintain_order=True)
           .collect())
 
-# ======== BIRTH YEAR
+# ======== BIRTH YEAR (choices 12, 13, 14, 15)
 # the file's yob if the bank can hold that cohort; else the year that gives the program's median age at enrollment
 usable = pl.col("yob").is_between(COHORT_MIN, COHORT_MAX).fill_null(False)
 median_age = (people.filter(usable).group_by("program")
@@ -131,7 +134,7 @@ people = (people.join(median_age, on="program", how="left", validate="m:1")
           .with_columns(age_flag=(pl.col("enroll_year") - pl.col("birth_year")).is_between(AGE_MIN, AGE_MAX).not_()
                         & ~pl.col("birth_year_filled")))
 
-# ======== STED LOS ANGELES: two trials, one control group
+# ======== STED LOS ANGELES: two trials, one control group (choice 6)
 # LA ran three arms (C control, O on-the-job training, P paid work experience). Each is its own trial, LA-OJT (O + C)
 # and LA-PWE (P + C), so the LA control is listed in both and is the same person (one pik, below)
 la = pl.col("program").eq("STED") & pl.col("site").eq("LA")
@@ -141,11 +144,11 @@ trials = pl.concat([
     people.filter(la & pl.col("arm").is_in(["P", "C"])).with_columns(site=pl.lit("LA-PWE")),
 ])
 
-# ======== LIST 1
+# ======== LIST 1 (birth_year_filled and age_flag are choice 15)
 list1 = (trials.select("source_id", "program", "site", "enroll_year", "treated", "birth_year", "birth_year_filled", "age_flag")
          .sort("program", "site", "source_id"))
 
-# ======== LIST 2: THE FAKE PIK, ONE PER PERSON
+# ======== LIST 2: THE FAKE PIK, ONE PER PERSON (choice 16)
 # a person is a (program, source_id); people in different programs are different people. Within a cohort the number
 # is a seeded shuffle of the people, 1 up
 rng = random.Random(SEED)
