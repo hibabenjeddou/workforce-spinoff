@@ -75,15 +75,7 @@ yes all very valid, but for now, just keep the things to keep in mind for the pa
 only keep the obvious de-identified rcts, the others keep pending. if they pool we pool as well. but there seems to be so many rules/decisions they took. can you list them back, and compare to what we would've done.
 ```
 
-- [x] Built: the five obvious RCTs are in, the others are pending (choices 1, 2). The LA control is split into two trials, as OI does (choice 6). The comparison with OI's rules was given in chat and is summarised in README.md.
-
-## R5
-
-```text
-but like only for the participant list lmao not the synthetic bank additions
-```
-
-- [x] Built: the rules cover the participant list only.
+- [x] Built: the five obvious RCTs are in, the others are pending (choices 1, 2). The comparison with OI's rules was given in chat and is summarised in README.md.
 
 ## R6
 
@@ -107,15 +99,7 @@ placed at the median age, okay now report, very simply and clearly, all decision
 for simplicity, don't take into account people who appear twice for now. for your checks, explain the problem for each first. don't write any code. the participant list would be in data derived and should be committed and pushed
 ```
 
-- [x] Built: repeated ids are not specially handled (choice 5). The commit-and-push part was reversed in R9 and R16.
-
-## R9
-
-```text
-okay fair we can keep it in git ignored. for the problems we have, what do the ppl in workforce repo do
-```
-
-- [x] Built: the lists stay git-ignored (choice 17). The question about what OI does was answered in chat.
+- [x] Built: repeated ids are not specially handled (choice 5).
 
 ## R10
 
@@ -279,30 +263,6 @@ show me the diff. Don't commit until I say.
 
 - [x] Built: the skill is in place and kept local (choice 19); results/ and paper/ replace output/ (choice 18); the skill is not committed. metafile.py still imports cleanly.
 
-## R14
-
-```text
-its own
-```
-
-- [x] Built: each change is its own commit.
-
-## R15
-
-```text
-yes scan them first. do not end the co-authored by line, just end with a succint commit the way i do it.
-```
-
-- [x] Built: the skill was scanned and the commits rewritten with one-line messages and no trailer (choice 20).
-
-## R16
-
-```text
-no keep it local only. i will add other md skills later those i would want to push, but not these ones.
-```
-
-- [x] Built: .claude/skills/ire-coding/ is git-ignored and in no commit (choice 19).
-
 ## R17
 
 ```text
@@ -319,18 +279,188 @@ also, look at the oi-build repo, and find the skill md file that has like code i
 
 - [x] Built: .claude/skills/project-code-rules/SKILL.md, and code/REQUEST.md and code/DECISIONS.md (this file and its twin).
 
-## R19
+## R21
 
 ```text
-trimmed ONLY for th epurpose to adjusting it to our project.
+nope nevermind! used the preview button and now i can see. okay now for the data generation, how should we go about it? i propose we assign random piks to each person or this option (Generate program participant data
+Two options: do this completely fake (just match the treat/control counts by site x enroll year, which we should have on the outside), or take the deidentified RCT data and assign a fake PIK (/implicitly a birth cohort). what do you think?
 ```
 
-- [x] Built: the skill is trimmed to this project's paths, Python only, with the Stata and scaffolding sections dropped.
+- [ ] Answered in chat. Recorded as choice 21.
 
-## R20
+## R22
 
 ```text
-yes, also add the coding rules we added in ire-coding about keeping it like this "The skill explicitly bans generic config layers, broad try/except, and "speculative validation frameworks." So "concise and not over-engineered" and "inside-ready" are the same goal."
+a few notes: all information in the outside folder in the dropbox is that, on the outside, aka not sensitive, so no need to worry. would we need background people for our analysis as of yet? our goal is to link participant list (parents) to their kids later, so my guess is we don't need them? we would write code that links program participants to their wages. Do we want a long or wide dataset? Based on tax year or year relative to enrollment? since this is our goal, background people might not be necessary.
 ```
 
-- [x] Built: the skill's section 4 keeps the rules against generic config helpers, broad try/except and speculative validation, and adds that short and plain is the same goal as inside-ready.
+- [ ] Answered in chat. Recorded as choices 22 and 23. Nothing built yet.
+
+## R23
+
+```text
+i agree with your decisions, i would make them also. however, i would definitely keep in mind the percentile rank based on parents as an option to add later (so we could add parents/spouses later) and also add wages later, though the latter is more urgent after we finish the task. add pre-period gaps also, this is very important.
+```
+
+- [ ] Recorded as choices 21-24, the two later items, and choice 25 (pre-period gaps, OPEN). Nothing built yet.
+
+## R24
+
+```text
+Settled spec for the wages event study -- build income.py and the impact figure against
+this, and record it in the repo's build docs. These are the current decisions; treat
+them as the baseline.
+
+OUTCOME
+- Wages (W-2 wages). AGI is out of scope for now.
+
+SAMPLE (enrollment windows, from the workforce paper)
+- ERA: 2002-2004. (ERA ran 1999-2004, but we use 2002 onward, matching the workforce
+  project. It's also required: wages begin ~1999, so pre-2002 ERA cohorts have no usable
+  pre-period.)
+- SEIS: 2003-2008. WorkAdvance: 2012-2013. STED: 2011-2016. YearUp PACE: 2013-2014.
+  YearUp PTC: 2018-2019.
+- One program per person.
+- So the earliest enrollment in the effective sample is 2002 (ERA); everything else is
+  2003 or later.
+
+EVENT STUDY
+- Index every outcome by year relative to enrollment: enrollment year = event year 0.
+- Effect = treatment minus control at each event year.
+- Normalize at event year -1.
+- Headline pre-window: -3 to -1. On wages this is fully covered for the whole sample
+  (a 2002 enrollee's -3 to -1 is 1999-2001, all present).
+- Longer pre-trends (-4, -5) are robustness only. On wages they fall below the ~1999
+  start for the 2002-2003 ERA/SEIS cohorts, so those early points are thin or empty --
+  show them that way, don't pad them.
+- Build the stacked panel in long format, keyed by (pik, event_year).
+
+DATA COVERAGE CONTEXT
+- Databank year calendar: 1969, 1974, 1979, 1984, 1989, 1994, 1995, then every year
+  1998-2024. It is NOT a continuous annual panel before 1998.
+- Assume W-2 wages begin in 1999. Treat this as a parameter, not a fixed fact -- it is the binding constraint for the wages window.
+
+BUILD IMPLICATIONS
+- Make both the year calendar and the wages-start year parameterized constants, and have
+  the synthetic bank reproduce both, so the code is exercised against the real boundaries
+  rather than a clean panel.
+- Compute event year by mapping each available tax year to its event year per person. Do
+  not assume contiguous years or derive event year by plain subtraction over a full range;
+  a year the bank doesn't have is simply an absent row, never a mislabeled one.
+
+Report back: the income.py plan, the parameters you exposed, and anything that needs a
+value you don't have. Don't commit until I review.
+```
+
+Sent with `Workforce Spinoffs.pdf`: a one-page summary of the programs and a table of the 37 program-by-site cells with RCT and DML estimates.
+
+- [ ] Recorded as choices 10, 24, 25 and 26-37. Not built: the wages step, the stacked panel, the impact figure, make_databank. Open items are in DECISIONS.md.
+
+## R25
+
+```text
+Answers by number.
+1. ERA before 2002: keep List 1 faithful, don't drop; add an in_window flag; apply the windows when building List 2 so List 2 and the bank hold only the sample; report how many people each window removes per program (so Matt sees ERA loses ~5,100).
+2. WorkAdvance 2011: keep them; the "2012-13" came from a one-line PDF summary; check the WorkAdvance report for when random assignment started; if 2011, set window 2011-2013; don't drop real participants on a summary label.
+3. STED LA: agreed, pool into one trial, treated = O or P, control once (matches paper table; removes shared-control case).
+4. Year Up PTC: include it; the non-de-identified file is in the outside research folder too so it's usable; read only what's needed: the PTC flag plus the fields List 1 carries (source id, site, enrollment date, treatment, yob); don't carry names, SSNs, addresses or other direct identifiers into either list; if PTC rows have to be matched to de-identified records, report how they match and how many don't; sample window 2018-2019.
+5. Wages column: use `wages` for now as one named constant (WAGE_COL) so swapping is a one-line change.
+6. Missing wages: two cases separate -- bank row that year but null wages -> count 0 (like income.py); no bank row that year -> drop that person-year (not in the data, not zero).
+7. Figure: yes, one pooled figure with fixed effects for the randomization strata (program x site x enrollment year) plus one figure per program.
+8. Fake treatment effect: use each site's RCT estimate from the PDF table as effect size, constant from event year 1 onward (year 0 untreated), no extra noise beyond the generator's normal wage variation, so the pipeline roughly recovers the paper's numbers (built-in check); PTC's pooled "access to PTC" estimate for all PTC sites.
+Also: OUTCOME_WINDOW = (2, 5) and REAL_DOLLARS = 2021 weren't in the spec -- keep both but mark them as proposed in DECISIONS.md for Matt; participants-only synthetic bank is fine; record the ERA site-code finding (LP = Reach for Success, LE = Enhanced Job Club).
+Then go ahead with wages.py and the bank. Don't commit until I review.
+```
+
+- [ ] Recorded in DECISIONS.md rows 2, 6, 10, 26, 30, 32, 34, 35, 37 (changed) and 38-41 (new). Built: make_participants.py (windows, in_window, STED LA pooled, PTC), make_databank.py, wages.py.
+
+## R28
+
+```text
+Yes, update DECISIONS.md. Record these as the current decisions, replacing the old rows
+(no "changed from" notes):
+
+- Outcome window: event years 2-5, the paper's baseline (draft footnote and the
+  disclosure-table labels). Year-2-only measures are later diagnostics, not our headline.
+- No normalization. The figure shows treatment and control mean wages by event year in
+  levels, plus the raw treatment-minus-control gap by event year, as the paper does. The
+  pre-period gap is the balance check. The -3 to -1 window is the pre-program earnings
+  measure in the summary table.
+- The headline sample is balanced by construction over -3 to 5. After the ERA 2002+ cut,
+  every enrollee has wages back to -3 (wages start 1999) and forward to 5 (the bank ends
+  in 2024).
+- The -5 to 5 robustness figure uses a balanced subsample: enrollees from 2004 on, so
+  every cohort has every event year.
+- Scope: ERA, SEIS, WorkAdvance, STED, Year Up PACE and Year Up PTC only, the programs in
+  the Workforce Spinoffs PDF. Merit America, GCCF, MLT, Year Up Mini, BottomLine and
+  ActivateWork are out of scope for the first pass. Put their open questions in a
+  separate "later" section, not as blockers. (MLT also has no usable 2-5 years: its
+  2022-2024 cohorts can't reach event year 3 before the bank ends in 2024.)
+- Year Up cohort labels: treat PTC's like PACE's, as completion months, so enrollment
+  year = label year minus one. Define each program's sample window by the evaluation's
+  own cohorts as the source records them, so PTC enrollees derived as 2017 stay in.
+```
+
+- [x] Recorded in DECISIONS.md rows 2, 9, 25, 26, 27, 30, 32, 36, 37, 39, 40, 42, 47 and the Later section. Built: the PTC window is 2017-2019.
+
+## R29
+
+```text
+1. ERA age-0 enrollee: treat an impossible birth year like a missing one. Keep the raw
+   value and the flag in List 1, but in the build apply the same median-age fallback as
+   PACE's missing-yob rows. That keeps them in and makes the headline sample fully
+   balanced, so remove the exception from row 36. Report how many people the 16-80 flag
+   catches in total and which programs they're in.
+
+2. Pooled figure: keep the strata fixed effects (program x site x enrollment year).
+   Per-program figures are raw gaps. The pooled figure adjusts for strata because
+   treatment shares differ across sites and cohorts. Record that in row 37.
+
+Also:
+- Row 40: say how the 1,688 is weighted (people-weighted across sites) and that the
+  paper's 1,336 likely uses a different weighting, so the gap is expected.
+- Where did the WorkAdvance 2011 check land? Did the report confirm random assignment
+  started in 2011?
+
+Don't commit yet.
+```
+
+- [x] Built: impossible birth years use the median-age fallback, birth_year_raw added to List 1 (rows 12-15, 36). Row 37 recorded. Row 40 recorded with the weighting stated as it is: the 1,336 uses the same weights, so the expected-gap explanation did not hold.
+
+
+## R31
+
+```text
+i disagree with 1, as i will be using them in a few minutes. for 2, yes go ahead and drop it. for 3, agreed. 4, agreed yes do it. for 5, agreed also, but usnure where to put effects.py would go or what its purpose would be 6, agreed. 7, also agreed. for 8, agreed yes. 9, agreed also. also cut down comments so they're simple and concise, but also keep the important details.
+```
+
+- [x] Built: row 49. income.py, demographics.py and the debug/PBS code stay where they are. EFFECTS stays in make_databank.py.
+
+## R32
+
+```text
+some intros comment wise also say too much unnecessary stuff like i already know how many characters a pik would need and i already know this is on the outside, every person who works here knows it too. flag for other similar things and delete.
+```
+
+- [x] Built: the intros and comments of the files touched in R31 are cut (row 49).
+
+## R33
+
+```text
+two things for you to do, change synthetic (the folder name) to synthetic_db, and open the workforce paper (the draft in the workforce-training clone, or the PDF if it's
+in Dropbox), find Figure 1, and report what it plots.
+```
+
+- [x] Built: the folder is code/build/synthetic_db/. Figure 1 reported in chat.
+
+## R34
+
+```text
+wait i know i said you can a run_all.py but why not just keep it in the metafile? or maybe we can have one big metafile for eevrything (build + analysis) and have a run all option there?
+```
+
+```text
+yes sure! but wouldnt we need to run synthetic jsut once then never again per person? also, i downloaded the paper.
+```
+
+- [x] Built: run_all.py is gone; the metafile's SYNTHETIC setting makes the synthetic inputs once ("if missing"), again on "remake", never inside (row 49). The analysis section waits on the Python-or-Stata question.

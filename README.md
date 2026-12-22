@@ -17,9 +17,11 @@ build (Python)  ->  data/derived  ->  analysis  ->  results/  ->  paper/ (LaTeX)
 
 ```
 code/
-  build/              Python scripts: metafile.py runs income.py and demographics.py (oi-build copies, with
-                      utilities.py, db_schema.py, build_plan.py); filepaths.py and make_participants.py
-                      are ours
+  build/              metafile.py runs everything: the synthetic inputs (once), then wages.py (ours, started from income.py); the
+                      oi-build copies are income.py, demographics.py, utilities.py and db_schema.py; filepaths.py
+                      names every path
+    synthetic_db/     make_participants.py (the participant lists) and make_databank.py (the synthetic bank):
+                      the synthetic inputs, never run inside
   analysis/           scripts for the summary table and the impact figure; to be written
   REQUEST.md          the user's requests, in their words, each marked built or not
   DECISIONS.md        every choice, numbered, with who decided it and where it is used
@@ -34,8 +36,8 @@ tests/                tests for code written here
                       (kept local, gitignored)
 ```
 
-Every copied file starts with a line saying it came from oi-build. We do not edit copies; if a script needs
-a change, the change is marked under that line. Disclosure (release from inside Census) is not part of this
+Every copied file starts with a line saying it came from oi-build. The oi-build repo is never edited, but our copies
+may be changed or cut to fit the project; each change is marked under that line and has a row in `DECISIONS.md`. Disclosure (release from inside Census) is not part of this
 stage: the build runs on a synthetic databank on the outside.
 
 ## Rules for the outside
@@ -52,19 +54,22 @@ that use a choice. The rules for writing code here are in `.claude/skills/projec
 
 ### Which RCTs are in
 
-Five randomized trials, the ones that are clearly randomized and whose de-identified files carry the assignment:
+Six randomized trials: the five whose de-identified files carry the assignment, and Year Up PTC, whose flag is in a file that
+is not de-identified (read narrowly, see below):
 
 - ERA
 - STED
 - WorkAdvance
 - SEIS
 - Year Up PACE
+- Year Up PTC
 
-Held back as pending, not in the lists yet: Merit America (in GCCF), MLT, Year Up's PTC and Mini experiments, BottomLine and
-ActivateWork. Reasons differ: the randomization is undocumented, the flag is not in the de-identified file, the data is
-not synced, or (Merit, MLT) enrollment is too recent for the follow-up years the outcome needs.
+Out of scope for the first pass: Merit America, GCCF, MLT, Year Up's Mini experiment, BottomLine and ActivateWork. The scope is
+the six programs in the Workforce Spinoffs PDF. Year Up Mini has no control group (regular versus augmented
+treatment); the other five are too recent to observe participants' kids. Their open questions are in the Later section of
+`code/DECISIONS.md`.
 
-### The participant list: `code/build/make_participants.py`
+### The participant list: `code/build/synthetic_db/make_participants.py`
 
 The script reads the de-identified program files and writes two lists to `data/derived/` (both gitignored). It only
 reads the source files. It is outside-only code: it never goes to Census, where the real participant list already
@@ -72,8 +77,11 @@ exists.
 
 **The two lists**
 
-- `participants_deidentified.parquet` (List 1) is the de-identified data and nothing synthetic. One row per person per trial.
-- `participants.parquet` (List 2) is List 1 plus one synthetic column, a fake `pik`. This is the file the rest of the build uses.
+- `participants_deidentified.parquet` (List 1) is the de-identified data and nothing synthetic: everyone, one row per person
+  per trial, with an `in_window` flag (below). The Year Up PTC flag, site and cohort come from a file that is not
+  de-identified, but nothing read from it is an identifier.
+- `participants.parquet` (List 2) is List 1 cut to the people inside their program's sample window, plus one synthetic column,
+  a fake `pik`. This is the file the rest of the build uses; the synthetic databank holds only these people.
 - The pik is the only synthetic field. Gender, race, age and earnings are not on either list: they live in the synthetic
   databank and are read back by pik in `demographics.py` and `income.py`.
 
@@ -82,21 +90,23 @@ exists.
 | Column | Meaning |
 |---|---|
 | `source_id` | the de-identified id, kept as text exactly as in the file (never passed through a number) |
-| `program` | ERA, STED, WorkAdvance, SEIS or PACE |
+| `program` | ERA, STED, WorkAdvance, SEIS, PACE or PTC |
 | `site` | the program's site code (see sites below) |
 | `enroll_year` | event year 0: the calendar year of random assignment |
 | `treated` | 1 if assigned to the program, 0 if control |
-| `birth_year` | the file's year of birth, or a filled value (see birth year below) |
+| `birth_year` | the file's year of birth where it is valid, or a filled value (see birth year below) |
+| `birth_year_raw` | the file's value as given, kept |
 | `birth_year_filled` | True where `birth_year` was filled in |
-| `age_flag` | True where age at enrollment is under 16 or over 80 |
+| `age_flag` | True where the file's year gives an age at enrollment under 16 or over 80 |
+| `in_window` | True where `enroll_year` is inside the program's sample window |
 
 **Who counts as one person**
 
 - A person is a `source_id` within a program. The same id in two programs is two people, because cross-program overlap
   cannot be checked in de-identified data.
-- A `source_id` that appears more than once in a program (ERA, PACE) is kept once: the row with the earliest enrollment
+- A `source_id` that appears more than once in a program (ERA, PACE, PTC) is kept once: the row with the earliest enrollment
   year, the first in the file on a tie. There is no other special handling of duplicates.
-- The one exception is STED Los Angeles (below).
+- A check stops the run if a Year Up contact is in both PACE and PTC (none is).
 
 **Treatment status**
 
@@ -107,6 +117,7 @@ exists.
 | WorkAdvance | E | C |
 | SEIS | status 1 | status 0 |
 | PACE | "PACE - Treatment" | "PACE - Control" |
+| PTC | "IES RCT - Treatment" | "IES RCT - Control" |
 
 Assignment status is never filtered on what happened later. Everyone assigned stays in, whatever their later status
 (alumni, fired, waitlisted): the comparison is by assignment, not by who took part.
@@ -115,15 +126,14 @@ Assignment status is never filtered on what happened later. Everyone assigned st
 
 - Source codes are kept. WorkAdvance sites 1-4 are named PS, SN, TE, MS and SEIS sites 1-4 are named JVS, PS, WRTP, QP,
   following the OI summary-stats repo.
-- ERA keeps the site code in the data (LP) even though OI's summary table labels it differently.
+- ERA keeps the site codes in the data. LP is LA Reach for Success and LE is LA Enhanced Job Club, as in the paper's table.
 - A program's trial is its program plus site, which matches the paper's program by site by cohort cells.
 
-**STED Los Angeles: two trials, one control group**
+**STED Los Angeles: one trial**
 
-- Los Angeles ran three arms: control, on-the-job training (O), paid work experience (P). It is split into two trials,
-  site `LA-OJT` (O versus control) and site `LA-PWE` (P versus control), the way OI's summary-stats repo does it.
-- The control group is listed under both trials but is the same people, with one pik each. It is the only place a person
-  is on two rows. `program` stays "STED".
+- Los Angeles ran three arms: control, on-the-job training (O), paid work experience (P). It is one trial, site `LA`: treated
+  is O or P, and the control group is listed once. This matches the paper's table, which pools Los Angeles, and no person is
+  on two rows any more.
 
 **Enrollment year (event year 0)**
 
@@ -134,24 +144,50 @@ Assignment status is never filtered on what happened later. Everyone assigned st
 | WorkAdvance | the file's random-assignment year |
 | SEIS | year of the enrollment date; every value falls in 2003-2008, the reports' window |
 | PACE | the cohort label's year minus one, for every cohort (e.g. "July 2015" becomes 2014) |
+| PTC | the cohort label's year minus one, as PACE (the PTC report's calendar supports it) |
 
 - PACE: the file has a cohort label, not the date of the lottery. The rule rests on the PACE reports, which describe the
   PACE period as "1/14-7/15 completion cohorts", a program of about 12 months, and intake from January 2013 to September 2014.
-  That the label is a completion month is inferred from the report, not confirmed in the file, and the roughly 12-month
-  lead for July cohorts is an assumption. Documented in the script.
-- No ERA years are dropped. OI's own ERA count script drops years before 2002 without saying why; we keep them and carry the
-  year so they can be filtered later.
+  The Year Up cohort labels (PACE and PTC) are graduation dates of a one-year program, so enrollment is the label minus
+  one year. Documented in the script.
+- No year is dropped from List 1. The windows below set `in_window`, and List 2 keeps only the people in window.
+
+**Sample windows**
+
+| Program | Window (enrollment year) | Outside the window |
+|---|---|---|
+| ERA | 2002-2004 | 5,127 (2000: 438, 2001: 4,689) |
+| SEIS | 2003-2008 | 0 |
+| WorkAdvance | 2011-2013 | 0 |
+| STED | 2011-2016 | 0 |
+| PACE | 2013-2014 | 0 |
+| PTC | 2017-2019 | 0 |
+
+- The ERA cut at 2002 stands for two reasons: wages begin in 1999, so 2000 and 2001 enrollees lack a full -3 to -1
+  pre-window, and it mirrors the workforce project, which drops ERA years before 2002.
+- WorkAdvance is 2011-2013, not the 2012-2013 of the one-line PDF summary: the 2014 WorkAdvance report says enrollment ran
+  from June 2011 to June 2013.
+- Each window is the evaluation's own cohorts as the source records them. PTC's is 2017-2019: its report's calendar
+  (Exhibit B-7) puts the first classes at August 2017, so people derived as 2017 stay in.
+
+**Year Up PTC**
+
+- The flag is in the engagements file, which is not de-identified. Only five of its columns are read: the two keys, the RCT
+  flag, the site and the cohort label. No name, address or other identifier is read, and none reaches either list.
+- The trial is the flag at seven site-cohorts (BAL, BELLV, BMCC; OI's list). Its rows are matched to the de-identified Year Up
+  file on the six-digit id and the engagement id: 621 flag rows, 621 matched, 0 unmatched, 553 people (the report has 552).
 
 **Birth year**
 
-- The file's year of birth is used whenever it is a year the databank can hold (1900-2017).
-- Where it is missing or outside that range, `birth_year` is filled so the person's age at enrollment equals their
-  program's median age (the median is taken over the rows with a usable year, within the program), and
-  `birth_year_filled` is True. We fill rather than drop so arm sizes stay intact.
-- Implausible ages are flagged, never dropped: `age_flag` is True when age at enrollment is under 16 or over 80. It is
-  set only for rows with a real year of birth, so a filled row is never flagged.
-- Under-18s stay in. Only the age at enrollment is used, to place them in a cohort.
-- All five files give an exact year of birth, so no within-age-band draw was needed.
+- The file's year of birth is used when it is valid: a year the databank can hold (1900-2017) and an age at enrollment of
+  16 to 80.
+- Anything else is treated as missing. `birth_year` is filled so the person's age at enrollment equals their program's
+  median age (the median over the program's valid rows), and `birth_year_filled` is True. We fill rather than drop so arm
+  sizes stay intact, and every person has every event year from -3 to 5.
+- Impossible ages are flagged, never dropped: `age_flag` is True when the file's year gives an age under 16 or over 80, and
+  the file's value stays in `birth_year_raw`. It catches 5 people, all ERA (four aged 0 to 14 enrolled in 2002, one aged 87
+  enrolled in 2000, outside the window).
+- All six sources give a year of birth, so no within-age-band draw was needed.
 
 **The fake pik (List 2)**
 
@@ -159,17 +195,45 @@ Assignment status is never filtered on what happened later. Everyone assigned st
   off the first four characters and plants the person in that cohort.
 - The number is a seeded shuffle within the cohort, so the order of the source files does not show in it.
 - Every pik is 190000000 or above. oi-build's generator stops at 11799, so the two never collide.
-- Everyone is one person with one pik, including STED's Los Angeles control group on its two rows.
+- Everyone is one person with one pik.
 
 **How it runs**
 
 - Polars (written for 1.44.2), lazy and lean: it scans, selects only the columns it needs, and reads every column as text so
   identifiers keep their exact characters.
 - Seed 20261219 (the pik shuffle is the only random draw).
-- A few plain checks stop the run with an error: nobody is on two rows except the STED Los Angeles control, no one is in
-  the same trial twice, every pik is unique and nine digits, no pik belongs to two people, and STED's two year fields agree.
-- The de-identified files live in the shared Dropbox, not in this repo. The script reads `data/raw/{Program}/` unless the
+- A few plain checks stop the run with an error: nobody is on two rows, no Year Up contact is in both PACE and PTC, every pik
+  is unique and nine digits, no pik belongs to two people, and STED's two year fields agree.
+- The de-identified files live in the shared Dropbox, not in this repo. `filepaths.DEIDENTIFIED` is `data/raw/` unless the
   `WF_DEIDENTIFIED` environment variable points at the folder that holds the program folders. Nothing is copied.
+
+### The synthetic databank: `code/build/synthetic_db/make_databank.py`
+
+Writes `data/raw/partitioned/{birth_year}/` in the databank's own layout, for the people in List 2 only (no background
+people, no parents or spouses yet). One row per tax year of the calendar (1969, 1974, 1979, 1984, 1989, 1994, 1995, then
+1998-2025) from birth on. It carries gender, race, `adjgross` and `wages`, but no treatment and no enrollment year: those
+come from List 2.
+
+- The draws are the oi-build generator's (AGI by age, wages 78% of AGI, 12% of adult rows without a W-2); wages are null
+  outside 1999-2025. Seed 20261220.
+- The fake treatment effect: each treated person's wages rise by their site's RCT estimate from the paper's table, in 2021
+  dollars, taken into each year's dollars, from event year 1 on (year 0 is untreated). PTC uses the pooled 3,448 for all
+  sites. The amount is divided by 0.88 (the share of rows with a W-2) so that the mean with no W-2 counted as zero recovers
+  the estimate. A scratch check recovers the paper's numbers roughly: 28 of the 30 cells with 300 or more people are within
+  two standard errors.
+
+### The wages step: `code/build/wages.py`
+
+Started from `income.py`, which stays as copied. From the bank it takes each participant's rows from 1999 on, sets
+`event_year` = tax year minus `enroll_year` for each row the bank has, keeps event years -5 to 10, and writes one row per
+person per event year to `data/derived/wages_panel.parquet`.
+
+- The wage column is one constant, `WAGE_COL = "wages"`, and the wages years are `WAGES_START = 1999` to `WAGES_END = 2025`.
+  `wages` is the person's own W-2 wages.
+- A bank row with no wages counts as 0 (`wages_missing` marks it). A year the bank has no row for is not in the output: it is
+  neither a zero nor a mislabeled row. Event years -5 and -4 are therefore thin for the early cohorts, and event year 10 for the late ones.
+- Wages are also written in 2021 dollars (`wages_real`). 2021 and the outcome window (event years 2 to 5) are my proposals,
+  not in the spec, for Matt to confirm.
 
 ### Folders and paths
 
@@ -188,22 +252,36 @@ Short one-line messages, no co-author trailer. Commit only when asked, and do no
 
 ### Still open
 
-- Whether the pending RCTs (Merit, MLT, PTC and Mini, BottomLine, ActivateWork) join, and how Merit's treatment arms are defined.
-- The confirmations the lists rest on: that SEIS's enrollment date is the assignment date, and that PACE's cohort label is
-  a completion month.
-- Everything after the lists: the synthetic databank (size per cohort, income and the baked-in treatment effect), the
-  `metafile.py` run lines (cohorts, income years, AGI versus W-2 earnings, real dollars), the analysis scripts, the PDF and the
-  plain-language document.
+For Matt: 2021 dollars. Still to write: the analysis scripts (summary table, figures), the PDF and the
+plain-language document.
+
+### What the analysis will show
+
+- **Outcome:** mean annual W-2 wages over event years 2 to 5, the paper's baseline.
+- **Figures:** a replication of the paper's Figure 1: treatment and control mean wages by event year in levels, event years -5
+  to +10, one figure per program and one pooled. The effect is raw treatment minus control, with no regression adjustment and
+  no normalization; the pre-period gap is the balance check. The pooled difference is taken within each stratum (program x
+  site x enrollment year) and averaged across strata weighted by stratum size.
+- **Summary table:** pre-program earnings is the mean over event years -3 to -1.
+- **Samples:** everyone observed in each event year, for now, with N treated and N control reported under each figure. Full
+  -5 to +10 coverage needs enrollment 2004-2015, so the N falls at both ends. Every person has every event year from -3 to 5.
 
 ## Running it
 
 ```bash
 pip install -r code/build/requirements.txt
-python code/build/make_participants.py   # de-identified files -> data/derived/participants*.parquet (outside only)
-python code/build/metafile.py            # data/raw -> data/derived
+export WF_DEIDENTIFIED=".../workforce_training/data/raw"
+python code/build/metafile.py            # needs a python with oi_tools
 ```
+
+The metafile's `SYNTHETIC` setting: `"if missing"` makes the participant lists and the synthetic bank the first time (each
+person once, since `data/` is not in git), `"remake"` makes them again after a change in `synthetic_db/`, `None` inside.
+The two scripts in `synthetic_db/` also run on their own. Every path starts at the project root, so this runs from any
+folder.
+
+Every path starts at the project root, so these run from any folder.
 
 ## Status
 
-Scaffolded from oi-build (`templates/new_project.py`). The build and analysis metafiles have no lines yet:
-the cohorts, income years, and specifications are open choices to be settled before they are written.
+Scaffolded from oi-build (`templates/new_project.py`). The build metafile has one line (wages). The analysis scripts are
+not written yet.

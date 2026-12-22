@@ -1,50 +1,40 @@
 '''
-Build: the data the analysis reads.
-
-    The question    What did the workforce RCTs do to adults' income, and who was in them?
-    The build       income, demographics, then whatever the analysis scripts read.
-    The output      data/derived/ in this project, one file per line below.
-
-The run(...) lines are not written yet. Each one takes values that decide who is in the sample or how
-income is measured (cohorts, ages or years, real dollars, how a missing year is treated), and those are
-the project's to choose, not the module defaults'. Write them here, one run() line per module, in run
-order, with every argument written out and a comment on each. Where the data are, and where the build
-writes, is filepaths.py.
-
-The scripts sit beside this file: income.py and demographics.py (copied from oi-build), and what they
-import (utilities.py, db_schema.py, build_plan.py). filepaths.py is ours. A script that is not here
-needs copying from the oi-build repo.
-
-Run it from anywhere: python code/build/metafile.py.
+Build: the files the analysis reads, one run(...) line per module, in order, each argument written out.
+Run: python code/build/metafile.py (from any folder; needs oi_tools; WF_DEIDENTIFIED set when SYNTHETIC makes the lists)
 '''
-
-# ======== IMPORTS
-import os
+import runpy
 import sys
 from pathlib import Path
 
-# the build's paths are relative to the project's root, so start there, wherever this was run from
-ROOT = Path(__file__).resolve().parents[2]
-os.chdir(ROOT)
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-from build_plan import Steps
-from filepaths import filepaths
-from utilities import preview_outputs
+from filepaths import DATA_DIR, PARTICIPANTS, filepaths
+from utilities import preview_outputs, run
 
 # ======== SETTINGS
-DEBUG = None                         # None for a full run, or a pik suffix such as "000" for a small debug run
-JOB = None                           # None runs every module here; "submit" sends each to PBS as its own job
-PREVIEW = True                       # after each module, print what it wrote
-PREVIEW_ROWS = 5
+SYNTHETIC = "if missing"    # the participant lists and synthetic bank: "if missing" makes them once, "remake" after
+                            # changing synthetic_db/, None inside
+DEBUG = None                # None for a full run, or a pik suffix such as "000" for a small debug run
+JOB = None                  # None runs here; "submit" sends each module to PBS
 
-steps = Steps()                      # each line runs here (build_plan.py)
-run, handoff = steps.run, steps.handoff
+sys.stdout.reconfigure(encoding="utf-8")     # the preview prints tables a Windows console cannot encode
 
-paths = filepaths(debug=DEBUG)       # data/derived, or data/derived/debug/pik_ends_<DEBUG> for a debug run
-preview_outputs(PREVIEW, PREVIEW_ROWS)
+# ======== THE SYNTHETIC INPUTS (synthetic_db/): both together, since the bank is drawn from the lists
+if SYNTHETIC not in (None, "if missing", "remake"):
+    raise ValueError(f'SYNTHETIC must be None, "if missing" or "remake", not {SYNTHETIC!r}')
+if SYNTHETIC == "remake" or (SYNTHETIC and not (PARTICIPANTS.exists() and (DATA_DIR / "partitioned").exists())):
+    for script in ("make_participants.py", "make_databank.py"):
+        print(f"======== {script}", flush=True)
+        runpy.run_path(str(Path(__file__).resolve().parent / "synthetic_db" / script), run_name="__main__")
+
+paths = filepaths(debug=DEBUG)
+preview_outputs(True, rows=5)
 
 # ======== THE BUILD
+# W-2 wages by event year, one row per person per event year
+run("wages", debug=DEBUG, job=JOB,
+    output=paths.build / "wages_panel.parquet",
+    sample_frame=PARTICIPANTS,      # List 2
+    event_window=[-5, 10],          # choice 36: the paper's Figure 1 range
+    real_dollars=2021,              # choice 35: proposed, for Matt
+    )
 
-# ======== THE HAND-OFF TO STATA
-# Only if an analysis script needs a .dta: add a handoff(<file>) line for each build file it opens.
+# For a Stata analysis: utilities.parquet_to_dta(<build file>) writes the .dta beside it.

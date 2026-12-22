@@ -37,16 +37,17 @@ paper/             the LaTeX that assembles results/
   `JOB`, `PREVIEW`), output paths, and labels and descriptions, which you draft and list in your report.
 - **Nothing the user said is dropped.** Their brief goes into `code/REQUEST.md` as they wrote it. Each item is built, or put
   back to them as a choice or as something you could not do.
-- **Copies stay as copied.** The oi-build copies (`income.py`, `demographics.py`, `utilities.py`, `db_schema.py`,
-  `build_plan.py`) start with a "copied from" line. Do not edit the oi-build repo. If a copy needs a change for this
+- **Our copies can change to fit this project; the oi-build repo is never touched.** The oi-build copies (`income.py`, `demographics.py`, `utilities.py`, `db_schema.py`)
+  start with a "copied from" line. Do not edit the oi-build repo. If a copy needs a change for this
   project, make it in our copy, mark it `# changed for this project: <what>` under the "copied from" line, add a row to
-  `code/DECISIONS.md`, and tell the user. If the change belongs in oi-build for everyone, say so and leave it for them to ask.
+  `code/DECISIONS.md`, and tell the user. Cutting what the project does not use is such a change. If the change belongs in
+  oi-build for everyone, say so and leave it for them to ask.
 - **The user's files are theirs.** Read them, but do not move, rename, edit or delete one unless asked, and list every file
   you changed when you report.
 - **Commit and push only when asked.** Commit messages are one short line, with no co-author trailer.
 - **Every path is in `filepaths.py`.** The data in `DATA_DIR`, the outputs in `DERIVED` and `RESULTS`. A script names a file
-  inside one of those folders, never a path of its own. (The de-identified source files are the one exception: they sit in
-  the shared Dropbox, and `make_participants.py` reads them from `WF_DEIDENTIFIED`.)
+  inside one of those folders, never a path of its own. The de-identified source files sit in the shared Dropbox:
+  `DEIDENTIFIED`, from `WF_DEIDENTIFIED`.
 - **What stays out of version control.** Only synthetic data is ever committed or referenced. No raw tax variable names,
   values or counts in code comments, READMEs, `REQUEST.md`, `DECISIONS.md`, commit messages or issues. `data/` and `results/`
   never enter version control. The two participant lists are built from real de-identified files, so they stay git-ignored too.
@@ -166,6 +167,7 @@ checked there. "Concise and not over-engineered" and "inside-ready" are the same
 6. Nothing in `code/` reaches into the oi-build repo: no `sys.path` entry or import pointing at it.
 7. Every module you wrote was checked by hand on one case, and the report says what you checked.
 8. Nothing of the user's was written over, and every file of theirs you changed is one they asked you to change.
+9. None of the mistakes in section 8 is repeated.
 
 Tell the user which modules run, which you wrote and which copies you changed, what you drafted for them to edit (labels,
 descriptions), and anything you could not settle. List every OPEN choice with its number, your pick and the other options,
@@ -179,3 +181,34 @@ Stop, say what you hit, and ask, when:
 - the user has not answered a choice;
 - a result contradicts the brief and you cannot tell which is wrong;
 - the same step still fails after two repair attempts. Give the error text.
+
+## 8. Mistakes made here, and how not to repeat them
+
+A mistake of yours that the user catches and you correct later does not go in `code/DECISIONS.md` or `code/REQUEST.md`: those
+hold the project's choices and the user's words, not your errors. It goes here, as what happened and what to do instead.
+Add to this list when it happens again.
+
+1. **A co-author trailer on commits.** The commits ended with a `Co-Authored-By` line, and the user's style is one short line.
+   Two unpushed commits had to be reset and redone. *Instead:* before any commit, read the user's commit preference (memory,
+   CLAUDE.md), write one short line, show it, and commit only when asked.
+2. **Printing tables to the Windows console.** A Polars table with box characters raised `UnicodeEncodeError` on the cp1252
+   console. *Instead:* print plain ASCII lines from our scripts, and run a library that draws its own tables with
+   `PYTHONIOENCODING=utf-8`.
+3. **Reading more into a source than it says.** A disclosure-plan line about an adult-count window was taken as proof that W-2
+   wages begin in 1999, a code comment was taken as a fact about what the real databank holds, and a plot window from another
+   figure was applied to the wrong years. *Instead:* say only what the source says, quote it, and mark everything else
+   "assumed, confirm with <who>" the first time it appears, not after the user asks.
+4. **Taking a rule from a reference repo without checking the paper.** STED Los Angeles was split into two trials with a shared
+   control because OI's summary-stats code does it, while the paper's table pools it. *Instead:* check a rule from another repo
+   against the paper's table or report before proposing it, and when they differ, put both to the user up front.
+5. **Setting a window from a summary label.** WorkAdvance's window came from a one-line PDF summary, while the program's report
+   gives the enrollment dates; PTC's report likewise puts its first classes a year before the label suggested. *Instead:* set
+   each window from the program's own report, name the page, keep every real participant in List 1 and let `in_window` do the
+   cut.
+6. **Adding a file you did not write to a repo that gets pushed.** The ire-coding skill carries a colleague's personal paths and
+   descriptions of the real databank, and was in commits before it was kept local. *Instead:* read any file you did not write,
+   and scan it for personal paths, real-data descriptions and raw values, before it goes near a commit.
+7. **Reading "copies stay as copied" as "copies cannot be edited".** The rule is that the oi-build repo is never touched; our
+   copies may be changed or cut to fit the project. I left 268 unused lines of ACS, crosswalk and Atlas code in `utilities.py`
+   and called the copies off limits. *Instead:* when asked to check for length, check the copies too, cut what nothing here
+   uses, mark each change `# changed for this project` and add a row to `DECISIONS.md`.
