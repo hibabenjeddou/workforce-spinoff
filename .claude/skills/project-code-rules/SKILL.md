@@ -201,7 +201,7 @@ Add to this list when it happens again.
    against the paper's table or report before proposing it, and when they differ, put both to the user up front.
 5. **Setting a window from a summary label.** WorkAdvance's window came from a one-line PDF summary, while the program's report
    gives the enrollment dates; PTC's report likewise puts its first classes a year before the label suggested. *Instead:* set
-   each window from the program's own report, name the page, keep every real participant in List 1 and let `in_window` do the
+   each window from the program's own report, name the page, keep every real participant in List 1 and let the window do the
    cut.
 6. **Adding a file you did not write to a repo that gets pushed.** The ire-coding skill carries a colleague's personal paths and
    descriptions of the real databank, and was in commits before it was kept local. *Instead:* read any file you did not write,

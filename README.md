@@ -55,7 +55,7 @@ python code/build/metafile.py
 ## The steps
 
 - **Participant lists** (`make_participants.py`). List 1: everyone in the six de-identified files, one row per person
-  per trial, with `in_window`. List 2: List 1 in window, with a fake pik (birth year plus five digits).
+  per trial. List 2: List 1 in the sample window, with a fake pik (birth year plus five digits).
 - **Synthetic bank** (`make_databank.py`). oi-build's generator: 100 background people per birth cohort 1900-2017,
   with the List 2 participants among them. Treated wages carry their site's RCT estimate from event year 1.
 - **Demographics** (`demographics.py`). Gender, race, Hispanic origin: a person's most common value in the bank.

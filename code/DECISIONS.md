@@ -14,12 +14,12 @@ are never reused; a gap is a removed row.
 7. Site codes as in the source; WorkAdvance PS/SN/TE/MS, SEIS JVS/PS/WRTP/QP. OPEN.
 8. Enrollment year: assignment year (ERA, STED, WorkAdvance), enrollment-date year (SEIS). User (R10, R12).
 9. Enrollment year, PACE: cohort label year minus one. User (R12, R28).
-10. ERA before 2002: in List 1 with in_window False, out of List 2. User (R24, R25).
+10. ERA before 2002: in List 1, out of List 2. User (R24, R25).
 11. Everyone assigned stays in. OPEN.
 12. Birth year: the file's, if 1900-2017 and age at enrollment 16-80; the bank holds the same cohorts. User (R12, R29); range OPEN.
 13. Birth year missing or invalid: the program's median age at enrollment, rounded. User (R7, R12, R29); rounding OPEN.
-14. Age under 16 or over 80: age_flag set, raw value in birth_year_raw, treated as missing. User (R12, R29).
-15. Extra List 1 columns: birth_year_raw, birth_year_filled, age_flag, in_window. OPEN.
+14. Age under 16 or over 80: birth year treated as missing. User (R12, R29).
+15. Columns birth_year_raw, birth_year_filled, age_flag, in_window: computed, not saved (commented out). User (R46).
 16. Fake pik: birth year plus a seeded five-digit shuffle within cohort; seed 20261219. User (R12); format OPEN.
 26. Windows: ERA 2002-04, SEIS 2003-08, WorkAdvance 2011-13, STED 2011-16, PACE 2013-14, PTC 2017-19. User (R24, R25, R28).
 38. PTC: RCT flag at OI's seven site-cohorts, matched to the de-identified Year Up file. User (R25); site-cohorts OPEN.

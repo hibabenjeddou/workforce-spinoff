@@ -37,3 +37,4 @@ The user's requests, one line each, in order. Numbers are fixed.
 - R43: doc and README text fixes.
 - R44: simple, concise code; lean logs and docs; direct text in the paper.
 - R45: cut what utilities does not need (PBS, debug, Stata, preview); commit and push.
+- R46: archive the extra List 1 columns (comment them out); commit and push.

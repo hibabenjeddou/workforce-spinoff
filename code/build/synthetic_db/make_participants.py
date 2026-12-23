@@ -1,11 +1,11 @@
 '''
 The participant lists, from the de-identified program files.
 
-    List 1  data/derived/participants_deidentified.parquet   one row per person per trial, everyone, with in_window
-    List 2  data/derived/participants.parquet                List 1 cut to in_window, with a fake pik first
+    List 1  data/derived/participants_deidentified.parquet   one row per person per trial, everyone
+    List 2  data/derived/participants.parquet                List 1 cut to the sample window, with a fake pik first
 
-Columns: source_id, program, site, enroll_year (event year 0), treated (1/0), arm (STED LA only), birth_year, birth_year_raw (the file's
-value), birth_year_filled, age_flag, in_window. The fake pik is the birth year then a seeded shuffle number in the cohort.
+Columns: source_id, program, site, enroll_year (event year 0), treated (1/0), arm (STED LA only), birth_year.
+The fake pik is the birth year then a seeded shuffle number in the cohort.
 
 Year Up PTC's flag is in a file that is not de-identified (YearUp/YUU - Engagements.csv): only the two keys, the flag,
 the site and the cohort label are read (choice 46).
@@ -125,11 +125,11 @@ people = (people.join(median_age, on="program", how="left", validate="m:1")
 # ======== LIST 1 (in_window: choice 26)
 in_window = pl.any_horizontal(*[pl.col("program").eq(name) & pl.col("enroll_year").is_between(first, last)
                                 for name, (first, last) in WINDOWS.items()])
-list1 = (people.with_columns(in_window=in_window)
-         .select("source_id", "program", "site", "enroll_year", "treated", "arm", "birth_year", "birth_year_raw", "birth_year_filled",
-                 "age_flag", "in_window")
-         .sort("program", "site", "source_id"))
-sample = list1.filter(pl.col("in_window"))
+flagged = people.with_columns(in_window=in_window)
+COLUMNS = ["source_id", "program", "site", "enroll_year", "treated", "arm", "birth_year"]
+# archived (choice 15): "birth_year_raw", "birth_year_filled", "age_flag", "in_window"
+list1 = flagged.select(COLUMNS).sort("program", "site", "source_id")
+sample = flagged.filter(pl.col("in_window")).select(COLUMNS)
 
 # ======== LIST 2: the fake pik (choice 16)
 rng = random.Random(SEED)
@@ -157,7 +157,7 @@ list2.write_parquet(PARTICIPANTS)
 print("List 1", list1.height, "rows; List 2", list2.height, "rows")
 print("program window rows in_window removed (by enroll_year) treated_in_window birth_year_filled age_flag")
 for name, (first, last) in WINDOWS.items():
-    n = list1.filter(pl.col("program") == name)
+    n = flagged.filter(pl.col("program") == name)
     removed = n.filter(~pl.col("in_window")).group_by("enroll_year").len().sort("enroll_year").rows()
     print(name, f"{first}-{last}", n.height, n["in_window"].sum(), removed, n.filter(pl.col("in_window"))["treated"].sum(),
           n["birth_year_filled"].sum(), n["age_flag"].sum())
