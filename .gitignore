@@ -1,8 +1,9 @@
 results/*
 !results/.gitkeep
-paper/*.aux
-paper/*.out
-paper/*.pdf
+paper/*
+!paper/.gitkeep
+!paper/*.tex
+!paper/*.pdf
 __pycache__/
 *.pyc
 .venv/
