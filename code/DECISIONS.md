@@ -11,7 +11,7 @@ answered), and where it is used. Numbers are fixed; a dropped choice stays, mark
 3. Treated: ERA P1/P2, STED O/P, WorkAdvance E, SEIS 1, PACE "PACE - Treatment"; the rest control. OPEN: my pick. Program blocks.
 4. One person = one source id within a program. OPEN: my pick. STACK, LIST 2.
 5. Repeated id in a program: keep the earliest enrollment year, first in file on a tie. User (R8, R12); tie-break OPEN. STACK.
-6. STED LA: one site, arms P and O pooled for the tables; Figure 1 uses PWE and its control only; arm column not built yet. User (R25, R35). STED block.
+6. STED LA: one site, arms pooled for the tables; column `arm` (P = PWE, O = OJT, control null); Figure 1 uses PWE and the LA control. User (R25, R35). STED block.
 7. Site codes: source codes; WorkAdvance PS/SN/TE/MS, SEIS JVS/PS/WRTP/QP, ERA keeps LP. OPEN: my pick. WA_SITES, SEIS_SITES.
 8. Enrollment year: assignment year (ERA, STED), random-assignment year (WorkAdvance), year of enrolldate (SEIS). User (R10, R12). Program blocks.
 9. Enrollment year, PACE: cohort label year minus one (labels are graduation dates). User (R12, R28). PACE block.
@@ -47,8 +47,8 @@ answered), and where it is used. Numbers are fixed; a dropped choice stays, mark
 33. wages.py is a new module started from income.py; the copy stays as copied. OPEN: my pick.
 34. Bank row with null wages counts as 0 (wages_missing marks it); no bank row drops the person-year. User (R25). wages.py.
 35. Dollars: 2025, CPI-U fixed table (cpi.py); annual wages top-coded at $200,000 before averaging. User (R35). cpi.py, wages.py, metafile.py.
-36. Panel keeps event years -5 to 10; each figure panel's range set by its own cohorts. User (R28, R35). metafile.py.
-37. Figure 1: the paper's panels, PACE pooled (A means, B gap), SEIS Per Scholas NY (C), STED LA PWE (D); raw means; strata FE are a known difference. User (R35). Not built.
+36. Panel keeps event years -5 to 12, enough for every Figure 1 year of every person (C and D are calendar years). User (R28, R35); +12 OPEN. metafile.py.
+37. Figure 1 as the paper's: A PACE in event time, year 0 shown as 2014, 2010-2024; B its treated minus control; C SEIS Per Scholas, calendar 2001-2015; D LA PWE, calendar 2009-2024; shaded years 2014, 2005, 2013; raw means, 95% CI (1.96 SE); no DML series. User (R35, R40). figure1.py.
 38. Year Up PTC: RCT-flag rows at OI's seven site-cohorts, matched to the de-identified file (621 of 621; 553 people). User (R25); site-cohort set and dedupe OPEN. PTC block.
 39. Enrollment year, PTC: cohort label year minus one, as PACE. User (R28). PTC block.
 40. Planted effect: each site's RCT estimate (2021 dollars) to each tax year's dollars, added to treated wages from event year 1. User (R25, R35). make_databank.py, effects.py.
@@ -72,6 +72,7 @@ answered), and where it is used. Numbers are fixed; a dropped choice stays, mark
 55. Analysis in Python, run by the metafile after the build, not in debug. User (R35). metafile.py.
 56. STED's gap above its planted effect comes from the STED file's own age imbalance (treated 0.26 years older, 0.62 at LA); not adjusted for. User (R38).
 57. Placebo check, run once and not kept (zero-effect bank, same seed), recovered minus placebo vs planted, 2025 dollars: ERA 278/280, SEIS 3,975/4,018, WorkAdvance 4,618/4,649, STED 1,102/1,103, PACE 9,647/9,595, PTC 4,091/4,097, all within ~1%. User (R38).
+58. Results PDF: paper/results.tex puts Tables 1, 2 and Figure 1 together; the metafile runs pdflatex. User (R40). metafile.py.
 
 ## Known differences to close later
 

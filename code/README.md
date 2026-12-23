@@ -5,7 +5,8 @@ build/      Python scripts that pull what the analysis needs from the databank i
             metafile.py runs them in order. income.py and demographics.py are copied from oi-build,
             with what they import (utilities.py, db_schema.py). filepaths.py names every path.
             synthetic_db/ makes the participant lists and the synthetic bank, which the metafile runs once (SYNTHETIC).
-analysis/   Scripts that turn data/derived into the tables and figures in results/. To be written.
+analysis/   tables.py and figure1.py: data/derived into the tables and figures in results/; paper/results.tex
+            puts them in one PDF.
 ```
 
 Run: `python code/build/metafile.py` (from any folder).

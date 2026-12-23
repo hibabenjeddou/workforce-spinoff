@@ -1,14 +1,16 @@
 '''
-Build, then analysis: one run(...) line per build module, in order, each argument written out; then the tables.
+Build, then analysis: one run(...) line per build module, in order, each argument written out; then the tables,
+Figure 1 and the results PDF (paper/results.pdf).
 Run: python code/build/metafile.py (from any folder; WF_DEIDENTIFIED set when SYNTHETIC makes the lists)
 '''
 import runpy
+import subprocess
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 
-from filepaths import DATA_DIR, PARTICIPANTS, filepaths
+from filepaths import DATA_DIR, PAPER, PARTICIPANTS, filepaths
 from utilities import preview_outputs, run
 
 # ======== SETTINGS
@@ -44,11 +46,15 @@ run("demographics", debug=DEBUG, job=JOB,
 run("wages", debug=DEBUG, job=JOB,
     output=paths.build / "wages_panel.parquet",
     sample_frame=PARTICIPANTS,      # List 2
-    event_window=[-5, 10],          # choice 36: the paper's Figure 1 range
+    event_window=[-5, 12],          # choice 36: covers Figure 1 (C and D are calendar years)
     real_dollars=2025,              # choice 35: the paper's dollars (CPI-U)
     topcode=200_000,                # choice 35: the paper's top-code on annual wages
     )
 
 # ======== THE ANALYSIS: reads data/derived, writes results/
 if DEBUG is None:
-    runpy.run_path(str(HERE.parent / "analysis" / "tables.py"), run_name="__main__")
+    for script in ("tables.py", "figure1.py"):
+        runpy.run_path(str(HERE.parent / "analysis" / script), run_name="__main__")
+    subprocess.run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "results.tex"], cwd=PAPER, check=True,
+                   stdout=subprocess.DEVNULL)
+    print(PAPER / "results.pdf")

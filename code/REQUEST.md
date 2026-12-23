@@ -26,9 +26,9 @@ The user's requests that bear on the code and the repo, one line each, in order,
 - R32: cut comments that state what everyone here knows. Done.
 - R33: rename synthetic/ to synthetic_db/; report the paper's Figure 1. Done.
 - R34: one metafile for build and analysis; the synthetic inputs once per person. Done (choice 49).
-- R35: match the paper: 2025 dollars and top-code, Figure 1 one trial per panel, LA arm column, raw means; analysis in Python. Dollars done (choice 35); arm column and Figure 1 not built.
+- R35: match the paper: 2025 dollars and top-code, Figure 1 one trial per panel, LA arm column, raw means; analysis in Python. Done (choices 6, 35, 37).
 - R36: Table 1 (participants, with race) and Table 2 (effects) as LaTeX. Done (choices 50-55).
 - R37: Table 2 by cell weighted by number treated, no All row; Table 1 All as one column. Done (choices 50, 53).
 - R38: STED explanation; a placebo check; checkpoint commit. Done (choices 56, 57); the placebo code and the planted column were dropped to keep it lean, and real demographics in the bank were dropped.
 - R39: from now on one line per decision and per request. Done.
-- Next: the Figure 1 panels (PACE A/B, Per Scholas C, LA PWE D) and the results PDF in paper/.
+- R40: Figure 1 panels copied exactly from the paper, and the results PDF in paper/. Done (choices 6, 36, 37, 58); the DML series cannot be drawn.

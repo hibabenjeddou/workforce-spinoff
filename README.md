@@ -252,19 +252,16 @@ Short one-line messages, no co-author trailer. Commit only when asked, and do no
 
 ### Still open
 
-Still to write: the analysis scripts (summary table, figures), the PDF and the
-plain-language document.
+Still to write: the plain-language document.
 
-### What the analysis will show
+### What the analysis shows (paper/results.pdf)
 
-- **Outcome:** mean annual W-2 wages over event years 2 to 5, the paper's baseline.
-- **Figures:** a replication of the paper's Figure 1: treatment and control mean wages by event year in levels, event years -5
-  to +10, one figure per program and one pooled. The effect is raw treatment minus control, with no regression adjustment and
-  no normalization; the pre-period gap is the balance check. The pooled difference is taken within each stratum (program x
-  site x enrollment year) and averaged across strata weighted by stratum size.
-- **Summary table:** pre-program earnings is the mean over event years -3 to -1.
-- **Samples:** everyone observed in each event year, for now, with N treated and N control reported under each figure. Full
-  -5 to +10 coverage needs enrollment 2004-2015, so the N falls at both ends. Every person has every event year from -3 to 5.
+- **Table 1:** the participants by program, treated and control, then All: N, % female, race, age, pre-program earnings
+  (mean W-2 over event years -3 to -1).
+- **Table 2:** mean W-2 over event years 2 to 5, treated minus control per program-site cell, weighted by number treated.
+- **Figure 1:** the paper's four panels: Year Up PACE levels (A) and effect (B) in event time, Per Scholas (C) and LA Paid Work
+  Experience (D) in calendar years. Raw means with 95% intervals, the same people in every year. The paper's DML series are
+  not drawn.
 
 ## Running it
 

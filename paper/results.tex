@@ -1,0 +1,54 @@
+% The results PDF: Tables 1 and 2 and Figure 1 from results/. Built by code/build/metafile.py (pdflatex in paper/).
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{newtxtext,newtxmath}
+\usepackage{booktabs,graphicx}
+\graphicspath{{../results/}}
+\pagestyle{empty}
+\newcommand{\notes}[1]{\par\vspace{6pt}\footnotesize\noindent\textit{Notes:}\hspace{0.5em}#1}
+
+\begin{document}
+
+\begin{center}
+TABLE 1\\Participants, by Program and Treatment Group\\[8pt]
+\resizebox{\textwidth}{!}{\input{../results/table1_participants.tex}}
+\end{center}
+\notes{Synthetic data. One row per program; T is the treatment group, C the control group, and All is every participant.
+STED's two Los Angeles arms are pooled. Race groups are Hispanic, then non-Hispanic white, Black and other. Age is at
+enrollment. Pre-program earnings are mean annual W-2 earnings over event years $-3$ to $-1$, in 2025 dollars, top-coded at
+\$200,000.}
+
+\vspace{24pt}
+\normalsize
+\begin{center}
+TABLE 2\\Treatment Effects on Earnings, by Program\\[8pt]
+\input{../results/table2_effects.tex}
+\end{center}
+\notes{Synthetic data. Mean annual W-2 earnings over event years 2 to 5, in 2025 dollars, top-coded at \$200,000.
+Treated minus control is taken within each of the 37 program-site cells (Year Up PTC one cell, STED Los Angeles pooled)
+and averaged over a program's cells, weighted by the number treated; the treated and control columns are weighted the same
+way.}
+
+\newpage
+\normalsize
+\begin{center}
+FIGURE 1\\Randomized Trial Estimates: Event Study\\[8pt]
+\begin{tabular}{@{}cc@{}}
+Panel A. Year Up United: Earnings Levels & Panel B. Year Up United: Treatment Effects\\
+\includegraphics[width=0.47\textwidth]{figure1_panelA.pdf} & \includegraphics[width=0.47\textwidth]{figure1_panelB.pdf}\\[6pt]
+Panel C. Per Scholas: Earnings Levels & Panel D. LA Paid Work Experience: Earnings Levels\\
+\includegraphics[width=0.47\textwidth]{figure1_panelC.pdf} & \includegraphics[width=0.47\textwidth]{figure1_panelD.pdf}
+\end{tabular}
+\end{center}
+\notes{Synthetic data. These figures show the earnings impacts of three workforce programs in randomized controlled trials
+(RCT). Panels A, C, and D plot mean annual W-2 earnings for the treatment group and the RCT control group. Panel A presents
+annual earnings from 2010 through 2024 for the Year Up United PACE evaluation, pooled across nine sites; Panel C presents
+annual earnings from 2001 through 2015 for the Per Scholas site in the Sectoral Employment Impact Study; and Panel D
+presents annual earnings from 2009 through 2024 for the Los Angeles Paid Work Experience program in the Subsidized and
+Transitional Employment Demonstration. Panels A and B pool PACE's staggered 2013--2014 enrollment years in event time and
+display event year 0 as 2014. Panel B plots the Year Up United treatment effect estimates obtained by subtracting the RCT
+control group mean from the treatment group mean. Vertical bars denote 95\% confidence intervals for the treatment group
+and RCT control group means in Panels A, C, and D and for the RCT treatment effect estimates in Panel B. Dollar amounts are
+in 2025 dollars, top-coded at \$200,000 a year. The paper's DML series are not shown.}
+
+\end{document}

@@ -4,7 +4,7 @@ The participant lists, from the de-identified program files.
     List 1  data/derived/participants_deidentified.parquet   one row per person per trial, everyone, with in_window
     List 2  data/derived/participants.parquet                List 1 cut to in_window, with a fake pik first
 
-Columns: source_id, program, site, enroll_year (event year 0), treated (1/0), birth_year, birth_year_raw (the file's
+Columns: source_id, program, site, enroll_year (event year 0), treated (1/0), arm (STED LA only), birth_year, birth_year_raw (the file's
 value), birth_year_filled, age_flag, in_window. The fake pik is the birth year then a seeded shuffle number in the cohort.
 
 Year Up PTC's flag is in a file that is not de-identified (YearUp/YUU - Engagements.csv): only the two keys, the flag,
@@ -33,7 +33,7 @@ WINDOWS = {"ERA": (2002, 2004), "SEIS": (2003, 2008), "WorkAdvance": (2011, 2013
 # choice 38: the PTC trial is the RCT flag at these site-cohorts (OI's yearup_data_check)
 PTC_COHORTS = [("BAL", "July 2018"), ("BAL", "January 2019"), ("BELLV", "January 2019"), ("BELLV", "July 2019"),
                ("BELLV", "January 2020"), ("BMCC", "July 2019"), ("BMCC", "January 2020")]
-KEEP = ["source_id", "program", "site", "enroll_year", "treated", "yob"]
+KEEP = ["source_id", "program", "site", "enroll_year", "treated", "arm", "yob"]
 
 for folder in ("ERA", "STED", "WorkAdvance", "SEIS", "PACE", "YearUp"):
     if not (DEIDENTIFIED / folder).is_dir():
@@ -56,11 +56,13 @@ era = read("ERA/era_deidentified_nov2025.csv", ["id", "racode", "radate", "site"
     treated=pl.col("racode").replace_strict({"P1": 1, "P2": 1, "C": 0}, return_dtype=pl.Int8),
     yob=YOB)
 
-# STED: year of radate; treated = O or P, control = C. Los Angeles is one trial, site LA (choice 6)
+# STED: year of radate; treated = O or P, control = C. Los Angeles is one trial, site LA, with its arm: P is Paid Work
+# Experience, O On-the-Job Training; its control is shared (choice 6)
 sted = read("STED/sted_deidentified_april2026.csv", ["oi_id", "racode", "radate", "rayear", "site", "yob"]).select(
     source_id="oi_id", program=pl.lit("STED"), site="site",
     enroll_year=pl.col("radate").str.to_date("%d%b%Y").dt.year().cast(pl.Int32),
     treated=pl.col("racode").replace_strict({"O": 1, "P": 1, "C": 0}, return_dtype=pl.Int8),
+    arm=pl.when(pl.col("site") == "LA").then(pl.col("racode").replace_strict({"P": "PWE", "O": "OJT", "C": None})),
     yob=YOB, rayear=pl.col("rayear").cast(pl.Int32))
 
 # WorkAdvance: random_year; treated = E, control = C
@@ -103,7 +105,7 @@ ptc = ptc_matched.filter(pl.col("contact_id").is_not_null()).lazy().select(
     yob=YOB)
 
 # ======== ONE ROW PER SOURCE ID IN A PROGRAM (choices 4, 5): the earliest enrollment year, the first row on a tie
-people = (pl.concat([p.select(KEEP) for p in (era, sted, workadvance, seis, pace, ptc)])
+people = (pl.concat([era, sted, workadvance, seis, pace, ptc], how="diagonal").select(KEEP)
           .sort("enroll_year", maintain_order=True)
           .unique(subset=["program", "source_id"], keep="first", maintain_order=True)
           .collect())
@@ -124,7 +126,7 @@ people = (people.join(median_age, on="program", how="left", validate="m:1")
 in_window = pl.any_horizontal(*[pl.col("program").eq(name) & pl.col("enroll_year").is_between(first, last)
                                 for name, (first, last) in WINDOWS.items()])
 list1 = (people.with_columns(in_window=in_window)
-         .select("source_id", "program", "site", "enroll_year", "treated", "birth_year", "birth_year_raw", "birth_year_filled",
+         .select("source_id", "program", "site", "enroll_year", "treated", "arm", "birth_year", "birth_year_raw", "birth_year_filled",
                  "age_flag", "in_window")
          .sort("program", "site", "source_id"))
 sample = list1.filter(pl.col("in_window"))
