@@ -1,6 +1,6 @@
 # copied from oi-build (master zip of 2026-12-11, no commit hash): code/build/modules/utilities.py
-# changed for this project: the ACS, crosswalk, Atlas and bank-span code, the parent-link and address constants and the
-# fixed sources other than the databank are removed; scan ignores columns outside the trimmed schema; comments shortened.
+# changed for this project: the ACS, crosswalk, Atlas and bank-span code and the fixed sources other than the databank
+# are removed; scan ignores columns outside the schema; comments shortened.
 # Rows 48, 49 of DECISIONS.md.
 '''
 What the modules and the metafile share: the databank readers, the preview card, debug mode, the sample frame, the .dta
@@ -35,7 +35,13 @@ console = Console()
 SCHEMA = schema
 PIK, PARENT1, PARENT2, AGI = "pik", "claimer_pik_p", "claimer_pik_s", "adjgross"
 WAGES, SPOUSE_WAGES = "wages", "wages_spouse"     # own and spouse's W-2 wages; a row can have wages and no AGI
+# the parent links: what parent_child_linkages writes the claiming adults as, and their birth years
+PARENT1_PIK, PARENT2_PIK = "parent1_pik", "parent2_pik"
+PARENT1_YOB, PARENT2_YOB = "parent1_yob", "parent2_yob"
 PIK_WIDTH = 9
+FIRST_PARENTED_COHORT = 1978   # earlier cohorts were never assigned parents
+# digits in each address field; mafid is the housing unit in the Census Bureau's Master Address File
+SOURCE_WIDTH = {"state": 2, "county": 3, "tract": 6, "block": 4, "zip5": 5, "mafid": 9}
 # race and Hispanic origin: one column per source (2000 census, 2010 census, ACS); RECORDED is when each asked
 GENDER = "gender"
 RACE_ACS_YR = "race_acs_yr"
@@ -43,6 +49,11 @@ RECORDED = {"2000": 2000, "2010": 2010, "acs": RACE_ACS_YR}
 RACE = [f"race1_{source}" for source in RECORDED]
 HISP = [f"hisp_{source}" for source in RECORDED]
 YOB = (pl.col("dobcc").cast(pl.Int32) * 100 + pl.col("dobyy")).alias("yob")
+
+
+def dob(yob: int) -> dict[str, int]:
+    """A birth year as the bank stores it, century and two digits apart."""
+    return {"dobcc": yob // 100, "dobyy": yob % 100}
 
 
 def scan(cohorts: list[int] | None = None, root: Path | None = None) -> pl.LazyFrame:

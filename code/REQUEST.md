@@ -32,3 +32,5 @@ The user's requests that bear on the code and the repo, one line each, in order,
 - R38: STED explanation; a placebo check; checkpoint commit. Done (choices 56, 57); the placebo code and the planted column were dropped to keep it lean, and real demographics in the bank were dropped.
 - R39: from now on one line per decision and per request. Done.
 - R40: Figure 1 panels copied exactly from the paper, and the results PDF in paper/. Done (choices 6, 36, 37, 58); the DML series cannot be drawn.
+- R41: one synthetic generator: the oi-build generator as the bank, our participants and planted effects on top; generators/ left as committed. Done (choices 22, 30, 43, 45, 48, 49, 57, 59-62).
+- R42: earnings per the paper's II.B: every year 1999-2025 in the window counts, no W-2 is $0; years after a death out (open); wage_sal accepted as is. Done (choices 31, 32, 34, 63).

@@ -22,7 +22,8 @@ code/
                       names every path
     synthetic_db/     make_participants.py (the participant lists) and make_databank.py (the synthetic bank):
                       the synthetic inputs, never run inside
-  analysis/           tables.py writes Table 1 and Table 2 to results/; the Figure 1 panels are to come
+  analysis/           tables.py writes Table 1 and Table 2, figure1.py the Figure 1 panels, to results/
+generators/           a colleague's generator scripts, kept as committed; the pipeline does not call them
   REQUEST.md          the user's requests, one line each, with what came of them
   DECISIONS.md        every choice, one numbered line each: who decided it and where it is used
 data/
@@ -48,7 +49,7 @@ stage: the build runs on a synthetic databank on the outside.
 
 ## Decisions so far
 
-What we have settled for the code written up to now. Anything not listed here is still open (see the end). The numbered
+What we have settled for the code written so far. Anything not listed here is still open, as are the choices marked OPEN in `code/DECISIONS.md`. The numbered
 record is `code/DECISIONS.md`, with the user's requests in `code/REQUEST.md`; the code carries `# choice N` on the lines
 that use a choice. The rules for writing code here are in `.claude/skills/project-code-rules/SKILL.md`.
 
@@ -81,7 +82,8 @@ exists.
   per trial, with an `in_window` flag (below). The Year Up PTC flag, site and cohort come from a file that is not
   de-identified, but nothing read from it is an identifier.
 - `participants.parquet` (List 2) is List 1 cut to the people inside their program's sample window, plus one synthetic column,
-  a fake `pik`. This is the file the rest of the build uses; the synthetic databank holds only these people.
+  a fake `pik`. This is the file the rest of the build uses; the synthetic databank plants these people among its
+  background population.
 - The pik is the only synthetic field. Gender, race, age and earnings are not on either list: they live in the synthetic
   databank and are read back by pik in `demographics.py` and `income.py`.
 
@@ -183,7 +185,7 @@ Assignment status is never filtered on what happened later. Everyone assigned st
   16 to 80.
 - Anything else is treated as missing. `birth_year` is filled so the person's age at enrollment equals their program's
   median age (the median over the program's valid rows), and `birth_year_filled` is True. We fill rather than drop so arm
-  sizes stay intact, and every person has every event year from -3 to 5.
+  sizes stay intact.
 - Impossible ages are flagged, never dropped: `age_flag` is True when the file's year gives an age under 16 or over 80, and
   the file's value stays in `birth_year_raw`. It catches 5 people, all ERA (four aged 0 to 14 enrolled in 2002, one aged 87
   enrolled in 2000, outside the window).
@@ -209,36 +211,46 @@ Assignment status is never filtered on what happened later. Everyone assigned st
 
 ### The synthetic databank: `code/build/synthetic_db/make_databank.py`
 
-Writes `data/raw/partitioned/{birth_year}/` in the databank's own layout, for the people in List 2 only (no background
-people, no parents or spouses yet). One row per tax year of the calendar (1969, 1974, 1979, 1984, 1989, 1994, 1995, then
-1998-2025) from birth on. It carries gender, race, `adjgross` and `wages`, but no treatment and no enrollment year: those
-come from List 2.
+Started from `generators/generate_data.py`, the oi-build databank generator. It writes a general synthetic population
+in the databank's own layout, `data/raw/partitioned/{cohort}/db_cohort{cohort}_taxyear{yr}.parquet` and
+`data/raw/stacked/{yr}/`, with the people of List 2 planted among it. No treatment or enrollment year is in the bank:
+those come from List 2.
 
-- The draws are the oi-build generator's (AGI by age, wages 78% of AGI, 12% of adult rows without a W-2); wages are null
-  outside 1999-2025. Seed 20261220.
+- Every birth cohort from 1900 to 2017 holds 100 background people (`BACKGROUND_PER_COHORT`) and that cohort's
+  participants, who keep their List 2 pik. Background piks are the birth year then 90000 up, a block above every
+  participant's number.
+- Everyone is drawn the same way: demographics with missing values and answers that differ across the 2000 census, the
+  2010 census and the ACS; addresses; AGI by age; W-2 wages (78% of AGI, 12% of adult rows without a W-2), only in
+  1999-2025; the rest of the return, including `wages_max`, `fica_wages` and `wage_sal`. People in cohorts before 1940 can
+  die, and have no rows after; a participant is alive in their enrollment year. One row per tax year of the calendar
+  (1969, 1974, 1979, 1984, 1989, 1994, 1995, then 1998-2025) from birth on. Seed 20261220.
+- Parents, spouses and claiming are there behind `FAMILY`, off until the kids step.
 - The fake treatment effect: each treated person's wages rise by their site's RCT estimate from the paper's table, in 2021
   dollars, taken into each year's dollars, from event year 1 on (year 0 is untreated). PTC uses the pooled 3,448 for all
   sites. The amount is divided by 0.88 (the share of rows with a W-2) so that the mean with no W-2 counted as zero recovers
-  the estimate. A scratch check recovers the paper's numbers roughly: 28 of the 30 cells with 300 or more people are within
-  two standard errors.
+  the estimate. The effect goes in before the W-2 columns built on wages are drawn, so they carry it.
 
 ### The wages step: `code/build/wages.py`
 
-Started from `income.py`, which stays as copied. From the bank it takes each participant's rows from 1999 on, sets
-`event_year` = tax year minus `enroll_year` for each row the bank has, keeps event years -5 to 10, and writes one row per
-person per event year to `data/derived/wages_panel.parquet`.
+Started from `income.py`, which stays as copied. For each participant in the bank it sets the tax year =
+`enroll_year` + `event_year`, keeps tax years 1999 to 2025 up to the bank's death date, and writes one row per person per
+event year to `data/derived/wages_panel.parquet`. Earnings follow the paper's section II.B.
+
+- Event years: the build keeps -5 to 12 (`event_window=[-5, 12]` on the wages line of `metafile.py`). Figure 1 panels A
+  and B show -4 to 10 (2010 to 2024, year 0 shown as 2014); C and D are in calendar years. The pre-period is -3 to -1, the
+  outcome years 2 to 5.
 
 - The wage column is one constant, `WAGE_COL = "wages"`, and the wages years are `WAGES_START = 1999` to `WAGES_END = 2025`.
-  `wages` is the person's own W-2 wages.
-- A bank row with no wages counts as 0 (`wages_missing` marks it). A year the bank has no row for is not in the output: it is
-  neither a zero nor a mislabeled row. Event years -5 and -4 are therefore thin for the early cohorts, and event year 10 for the late ones.
+  `wages` is the person's own W-2 wages, summed over employers.
+- Every year 1999 to 2025 counts: a year with no W-2 is 0 (`wages_missing` marks it), whether or not the bank has a row.
+- Years after a death have no row.
 - Wages are also written in 2025 dollars, top-coded at $200,000 a year (`wages_real`), as in the paper. The CPI-U
   table is fixed in `cpi.py`; nothing is fetched.
 
 ### Folders and paths
 
 - `results/` holds both the tables and the figures the analysis writes (there is no separate figures folder). `paper/`
-  will hold the LaTeX that assembles `results/` into the PDF; it is empty for now.
+  holds the LaTeX: `results.tex` assembles `results/` into the PDF, and `how_it_works.tex` is the plain-language document.
 - `filepaths.py` points both `results` and `figures` at `results/`. A debug run writes under `results/debug/` and
   `data/derived/debug/`.
 - `results/`, `data/raw/` and `data/derived/` are gitignored, with a `.gitkeep` so the empty folders exist. In `paper/`, the
@@ -250,15 +262,11 @@ person per event year to `data/derived/wages_panel.parquet`.
 
 Short one-line messages, no co-author trailer. Commit only when asked, and do not push unless asked.
 
-### Still open
-
-Still to write: the plain-language document.
-
 ### What the analysis shows (paper/results.pdf)
 
 - **Table 1:** the participants by program, treated and control, then All: N, % female, race, age, pre-program earnings
-  (mean W-2 over event years -3 to -1).
-- **Table 2:** mean W-2 over event years 2 to 5, treated minus control per program-site cell, weighted by number treated.
+  (mean W-2 over the pre-period).
+- **Table 2:** mean W-2 over the outcome years, treated minus control per program-site cell, weighted by number treated.
 - **Figure 1:** the paper's four panels: Year Up PACE levels (A) and effect (B) in event time, Per Scholas (C) and LA Paid Work
   Experience (D) in calendar years. Raw means with 95% intervals, the same people in every year. The paper's DML series are
   not drawn.
