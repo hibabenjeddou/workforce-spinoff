@@ -1,96 +1,84 @@
 # DECISIONS
 
-Every choice in the project: what was chosen, who decided it, and where it is used. A choice is any value the user did not give
-that could change a number in the results. The number is fixed: a choice is never renumbered, and a dropped one stays as a
-row marked withdrawn. The code carries the number (`# choice 7`) on the line that uses it.
+Every choice in the project, one line each: the choice, who decided it (user and request number, or OPEN: my pick, not yet
+answered), and where it is used. Numbers are fixed; a dropped choice stays, marked withdrawn. The code carries the number
+(`# choice 7`) on the line that uses it.
 
-"Decided by" is the user and where they said it (R-numbers are in `code/REQUEST.md`), or OPEN: my pick, not yet answered.
-An OPEN choice is listed again every time work on it is reported, and is only closed by the user.
+## The participant lists (`synthetic_db/make_participants.py`)
 
-## The participant list (`code/build/synthetic_db/make_participants.py`)
-
-| # | choice | value | decided by | used in |
-|---|---|---|---|---|
-| 1 | which RCTs are in the lists | ERA, STED, WorkAdvance, SEIS, PACE, and Year Up PTC (added, R25 item 4; choice 38) | user (R4: "only keep the obvious de-identified rcts"); the five are named by me, no objection | make_participants.py: the six program blocks |
-| 2 | RCTs out of scope for the first pass | Merit America, GCCF, MLT, Year Up Mini, BottomLine and ActivateWork. The scope is the six programs in the Workforce Spinoffs PDF. The reasons and their open questions are in the Later section, not blockers | user (R4, R28) | not in the script |
-| 3 | treatment status per program | ERA P1 or P2 is treated, C is control; STED O or P treated, C control; WorkAdvance E treated, C control; SEIS status 1 treated, 0 control; PACE "PACE - Treatment" treated, "PACE - Control" control | OPEN: my pick, following OI's summary-stats repo and the files' own codes | make_participants.py: each program block, `treated` |
-| 4 | who is one person | a person is a source id within a program; the same id in two programs is two people | OPEN: my pick, because overlap across programs cannot be checked | make_participants.py: STACK and LIST 2 sections |
-| 5 | an id that appears more than once in a program | one row per id, no other special handling; the row with the earliest enrollment year is kept, the first in the file on a tie | user for one row per id with no special handling (R12, R8); the earliest-year tie-break is OPEN: my pick | make_participants.py: STACK section |
-| 6 | STED Los Angeles | one trial, site LA: the two treatment arms (O and P) pooled as treated (treated = O or P), the control group listed once. No person is listed twice. Matches the paper's table, which pools Los Angeles | user (R25 item 3) | make_participants.py: the STED block |
-| 7 | site codes | the source code; WorkAdvance 1-4 named PS, SN, TE, MS; SEIS 1-4 named JVS, PS, WRTP, QP; ERA keeps LP | OPEN: my pick, names from OI's summary-stats repo | make_participants.py: WA_SITES, SEIS_SITES, the blocks |
-| 8 | enrollment year: ERA, STED, WorkAdvance, SEIS | ERA and STED: year of the assignment date; WorkAdvance: its random-assignment year; SEIS: year of `enrolldate` | user (R12; SEIS checked in R10) | make_participants.py: each program block, `enroll_year` |
-| 9 | enrollment year: PACE | the cohort label's year minus one, for every cohort; the label is the graduation date of a one-year program | user (R12, R28) | make_participants.py: the PACE block |
-| 10 | ERA years before 2002 | kept in List 1 (ERA ran 1999-2004) with in_window False; List 2 and the bank hold only 2002-2004. 5,127 people are outside the window (2000: 438, 2001: 4,689). The cut stands for two reasons: wages begin in 1999, so a 2000 or 2001 enrollee lacks a full -3 to -1 pre-window (choice 25), and it mirrors the workforce project, whose own ERA count drops years before 2002 | user (R24 for the cut; R25 item 1 for keeping List 1 faithful and flagging) | make_participants.py: WINDOWS, in_window |
-| 11 | who stays in | everyone assigned, whatever their later status; nobody is filtered on what happened after assignment | OPEN: my pick | make_participants.py: no filter on status |
-| 12 | birth year used | the file's year of birth when it is valid: a year the databank can hold (1900 to 2017) and an age at enrollment of 16 to 80. Anything else is treated as missing (choice 13) | user for using the file's year of birth (R12) and for treating an impossible one like a missing one (R29); the 1900-2017 range is OPEN: my pick, taken from the oi-build generator's cohorts | make_participants.py: COHORT_MIN, COHORT_MAX, the BIRTH YEAR section |
-| 13 | birth year when missing, out of range or impossible | the year that gives the program's median age at enrollment, the median taken over that program's valid rows and rounded. Applies to a missing or non-year value, one outside 1900-2017, and one that gives an age under 16 or over 80 (the same fallback PACE's missing years get) | user (R7, R12, R29); extending it to ERA and STED, and the rounding, is OPEN: my pick | make_participants.py: BIRTH YEAR section |
-| 14 | impossible ages | age at enrollment under 16 or over 80 on a file's year that is in range is flagged (`age_flag`), kept in List 1 with the file's value in `birth_year_raw`, and treated as a missing year in the build (choice 13). In total it catches 5 people, all ERA: four aged 0, 5, 13 and 14 who enrolled in 2002, and one aged 87 who enrolled in 2000 (outside the window). No other program has one | user (R12, R29) | make_participants.py: AGE_MIN, AGE_MAX |
-| 15 | extra columns on the lists | `birth_year_raw`, `birth_year_filled`, `age_flag` and `in_window` are written to List 1 (List 2 holds only in-window rows), which the user's column list did not include (`birth_year_raw` and `in_window`: R25 item 1, R29) | OPEN: my pick, needed to flag rather than drop | make_participants.py: LIST 1 |
-| 16 | the fake pik | nine characters: the four-digit birth year, then a five-digit number that is a seeded shuffle within the cohort; seed 20261219 | user for a pik that encodes the birth cohort and for seeding every draw (R12); the format and the seed value are OPEN: my pick | make_participants.py: LIST 2 section, SEED |
+1. RCTs in the lists: ERA, STED, WorkAdvance, SEIS, Year Up PACE, Year Up PTC. User (R4, R25). Program blocks.
+2. Out of scope for now: Merit America, GCCF, MLT, Year Up Mini, BottomLine, ActivateWork (see Later). User (R4, R28).
+3. Treated: ERA P1/P2, STED O/P, WorkAdvance E, SEIS 1, PACE "PACE - Treatment"; the rest control. OPEN: my pick. Program blocks.
+4. One person = one source id within a program. OPEN: my pick. STACK, LIST 2.
+5. Repeated id in a program: keep the earliest enrollment year, first in file on a tie. User (R8, R12); tie-break OPEN. STACK.
+6. STED LA: one site, arms P and O pooled for the tables; Figure 1 uses PWE and its control only; arm column not built yet. User (R25, R35). STED block.
+7. Site codes: source codes; WorkAdvance PS/SN/TE/MS, SEIS JVS/PS/WRTP/QP, ERA keeps LP. OPEN: my pick. WA_SITES, SEIS_SITES.
+8. Enrollment year: assignment year (ERA, STED), random-assignment year (WorkAdvance), year of enrolldate (SEIS). User (R10, R12). Program blocks.
+9. Enrollment year, PACE: cohort label year minus one (labels are graduation dates). User (R12, R28). PACE block.
+10. ERA before 2002: kept in List 1 with in_window False, out of List 2 (5,127 people; no full pre-window). User (R24, R25). WINDOWS.
+11. Everyone assigned stays in; no filter on later status. OPEN: my pick.
+12. Birth year: the file's, if within 1900-2017 and age at enrollment 16-80. User (R12, R29); the range OPEN. BIRTH YEAR.
+13. Birth year missing or invalid: the program's median age at enrollment, rounded. User (R7, R12, R29); ERA/STED and rounding OPEN. BIRTH YEAR.
+14. Ages under 16 or over 80 flagged (age_flag), raw kept in birth_year_raw, treated as missing: 5 people, all ERA. User (R12, R29). AGE_MIN, AGE_MAX.
+15. Extra List 1 columns: birth_year_raw, birth_year_filled, age_flag, in_window. OPEN: my pick. LIST 1.
+16. Fake pik: four-digit birth year plus a seeded five-digit shuffle within cohort; seed 20261219. User (R12); format OPEN. LIST 2, SEED.
 
 ## The repo
 
-| # | choice | value | decided by | used in |
-|---|---|---|---|---|
-| 17 | data kept out of git | `data/raw/` and `data/derived/` are gitignored, so the participant lists are never committed | user (R2) | .gitignore |
-| 18 | output folders | `results/` holds tables and figures, `paper/` holds the LaTeX, replacing `output/` | user (R13) | filepaths.py, .gitignore, the READMEs |
-| 19 | the ire-coding skill | kept local, gitignored; other skills added later are tracked | user | .gitignore |
-| 20 | commits | one short line, no co-author trailer, only when asked, no push unless asked | user | every commit |
+17. data/raw and data/derived git-ignored. User (R2). .gitignore.
+18. results/ for tables and figures, paper/ for the LaTeX. User (R13). filepaths.py.
+19. The ire-coding skill stays local and git-ignored. User. .gitignore.
+20. Commits: one short line, no trailer, only when asked; no push unless asked. User.
 
-## The synthetic databank and the analysis (databank and wages step written; the analysis is not)
+## The synthetic bank and the event study
 
-| # | choice | value | decided by | used in |
-|---|---|---|---|---|
-| 21 | where the synthetic participants come from | the de-identified rows with a fake pik, as in make_participants.py, not people made up to match counts by site and enrollment year | user (R22, R23: "i agree with your decisions") | make_participants.py, and make_databank when it is written |
-| 22 | background people in the bank | none: the bank holds participants only | user (R22, R23) | make_databank, not written |
-| 23 | shape of the income data | long, one row per person per tax year; the relative year is the tax year minus `enroll_year`, worked out in the analysis; a one-row-per-person file only where a result needs one (the pre-program earnings column, the mean over event years 2 to 5) | user (R22, R23) | metafile.py and the analysis, not written |
-| 24 | outcome measure | W-2 wages. AGI is out of scope for now. | user (R24) | wages.py |
-| 25 | the pre-period | the pre-program earnings column of the summary table is the mean over event years -3 to -1, fully covered on wages for the whole sample (a 2002 enrollee's is 1999-2001). The treatment-control gap before enrollment is the balance check. Event years -5 and -4 appear in the figures, where fewer people have them (choice 36) | user (R24, R28) | the summary table, the figures, not written |
+21. Synthetic participants are the de-identified rows with a fake pik, not made-up people. User (R22, R23).
+22. No background people in the bank. User (R22, R23). make_databank.py.
+23. Income data long, one row per person per tax year; event year worked out in the build. User (R22, R23).
+24. Outcome: W-2 wages; AGI out of scope. User (R24). wages.py.
+25. Pre-program earnings: mean over event years -3 to -1, covered for everyone. User (R24, R28). tables.py.
+26. Windows: ERA 2002-04, SEIS 2003-08, WorkAdvance 2011-13, STED 2011-16, PACE 2013-14, PTC 2017-19; one program per person. User (R24, R25, R28). WINDOWS.
+27. Event study: event year 0 = enrollment; raw means in levels and raw treated minus control; no normalization or regression. User (R24, R28, R35). Analysis.
+28. Stacked panel long, keyed by (pik, event_year). User (R24). wages.py.
+29. Bank calendar: 1969, 1974, ..., 1994, 1995, then 1998-2025. User (R24). db_schema.py YEARS.
+30. W-2 wages cover 1999-2025 (WAGES_START, WAGES_END). User (R24). wages.py, make_databank.py.
+31. Each tax year maps to its own event year; a missing bank year is an absent row. User (R24). wages.py.
+32. Wages column: `wages`, one constant WAGE_COL. User (R25). wages.py.
+33. wages.py is a new module started from income.py; the copy stays as copied. OPEN: my pick.
+34. Bank row with null wages counts as 0 (wages_missing marks it); no bank row drops the person-year. User (R25). wages.py.
+35. Dollars: 2025, CPI-U fixed table (cpi.py); annual wages top-coded at $200,000 before averaging. User (R35). cpi.py, wages.py, metafile.py.
+36. Panel keeps event years -5 to 10; each figure panel's range set by its own cohorts. User (R28, R35). metafile.py.
+37. Figure 1: the paper's panels, PACE pooled (A means, B gap), SEIS Per Scholas NY (C), STED LA PWE (D); raw means; strata FE are a known difference. User (R35). Not built.
+38. Year Up PTC: RCT-flag rows at OI's seven site-cohorts, matched to the de-identified file (621 of 621; 553 people). User (R25); site-cohort set and dedupe OPEN. PTC block.
+39. Enrollment year, PTC: cohort label year minus one, as PACE. User (R28). PTC block.
+40. Planted effect: each site's RCT estimate (2021 dollars) to each tax year's dollars, added to treated wages from event year 1. User (R25, R35). make_databank.py, effects.py.
+41. ERA LP is LA Reach for Success, LE is LA Enhanced Job Club; codes kept. User (R25).
+42. Outcome window: mean W-2 over event years 2 to 5. User (R28). tables.py.
+43. Bank draws: the oi-build generator's (AGI by age, wages 78% of AGI, 12% no W-2, demographic shares); one value per person; seed 20261220. OPEN: my pick. make_databank.py.
+44. Planted effect divided by 0.88 (share with a W-2) so the mean with zeros recovers it. OPEN: my pick. make_databank.py.
+45. Bank written to data/raw/partitioned/{cohort}/, List 2 people only. OPEN: my pick. make_databank.py.
+46. From the non-de-identified Year Up file only the two keys, PTC flag, site and cohort label are read; no identifiers. User (R25). PTC block.
+47. Real databank column names stay as in db_schema.py. User.
+48. Unused code cut from our utilities.py and filepaths.py copies. User. `# changed for this project`.
+49. code/build layout: synthetic_db/ for the synthetic inputs, one metafile (SYNTHETIC setting), every path in filepaths.py. User (R31-R34).
 
-## Noted for later (not choices yet)
+## The analysis (`code/analysis/tables.py`)
 
-- **Parents and spouses.** Add them to the bank later, so a percentile rank based on parents (`percentile=True`) and the link
-  from participants to their kids can be built. Nothing in the participant list rules this out. One thing to keep in mind: the
-  number part of each fake pik is a seeded shuffle over the current list, so it only stays fixed while the list does. Adding the
-  pending RCTs would change it, and people added later should take numbers above the participants' (user, R22, R23).
-- **Wages.** Add a wages measure after the current task is done. It is more urgent than parents and spouses (user, R23).
+50. Table 1: per program treated and control side by side, then one All column; N, % female, race, age, pre-program earnings. User (R36, R37).
+51. Gender, race, Hispanic origin from the bank via demographics.py, most common value. User (R36); most_common OPEN. metafile.py.
+52. Race groups: Hispanic first, then white, Black, other. OPEN: my pick. RACE.
+53. Table 2: treated minus control per program-site cell (37 cells, PTC one, LA pooled), weighted by number treated (as the workforce-training repo's clean_disclosures.py); no All row. User (R36, R37). tables.py.
+54. Age at enrollment: enroll_year minus the bank's birth year. OPEN: my pick. wages.py, tables.py.
+55. Analysis in Python, run by the metafile after the build, not in debug. User (R35). metafile.py.
+56. STED's gap above its planted effect comes from the STED file's own age imbalance (treated 0.26 years older, 0.62 at LA); not adjusted for. User (R38).
+57. Placebo check, run once and not kept (zero-effect bank, same seed), recovered minus placebo vs planted, 2025 dollars: ERA 278/280, SEIS 3,975/4,018, WorkAdvance 4,618/4,649, STED 1,102/1,103, PACE 9,647/9,595, PTC 4,091/4,097, all within ~1%. User (R38).
 
-## The wages event study (from R24, R25)
+## Known differences to close later
 
-| # | choice | value | decided by | used in |
-|---|---|---|---|---|
-| 26 | sample windows | each program's window is the evaluation's own cohorts as its source records them, applied in make_participants.py: List 1 keeps everyone with an in_window flag, List 2 and the bank only the people in window. ERA 2002-2004, SEIS 2003-2008, WorkAdvance 2011-2013, STED 2011-2016, Year Up PACE 2013-2014, Year Up PTC 2017-2019; one program per person (a check, no PACE contact is also PTC). WorkAdvance is 2011-2013, not the PDF summary's 2012-2013: the 2014 WorkAdvance report says enrollment ran June 2011 to June 2013. Removed per window: ERA 5,127 (2000-2001, choice 10); no other window removes anyone | user (R24, R25 items 1 and 2, R28) | make_participants.py: WINDOWS |
-| 27 | the event study | every outcome is indexed by year relative to enrollment, enrollment year = event year 0. The headline figure replicates the paper's Figure 1: treatment and control mean wages by event year in levels, event years -5 to +10, one figure per program and one pooled. The effect is raw treatment minus control, with no regression adjustment and no normalization. The pre-period gap is the balance check | user (R24, R28) | the analysis, not written |
-| 28 | the stacked panel | long, keyed by (pik, event_year) | user (R24) | the wages step, the analysis |
-| 29 | the bank's year calendar | 1969, 1974, 1979, 1984, 1989, 1994, 1995, then every year 1998-2025; not a continuous panel before 1998. A parameterized constant, extended from 2024 to 2025 in our copy of db_schema.py to match the wages years, and the synthetic bank reproduces it | user (R24) | `YEARS` in db_schema.py, make_databank |
-| 30 | the years W-2 wages cover | 1999 to 2025. Two constants, WAGES_START and WAGES_END in wages.py, read by make_databank.py; metafile passes both. WAGES_START is why event years -5 and -4 are empty for early cohorts, and WAGES_END is why event year 10 is empty for late ones. The synthetic bank has no wages outside them | user (R24) | wages.py, make_databank.py, metafile.py |
-| 31 | event year for each row | each available tax year of a person is mapped to its own event year; a year the bank does not have is an absent row, never a mislabeled one; no event year is derived by subtraction over a full range | user (R24) | the wages step |
-| 32 | which bank column is W-2 wages | `wages`, as one named constant WAGE_COL so swapping is a one-line change; the schema also has `wages_max`, `wage_sal`, `fica_wages` and spouse versions | user (R25 item 5): `wages` is the person's own W-2 wages | wages.py: WAGE_COL |
-| 33 | new module or change to the copy | a new module, wages.py, started from income.py, leaving the copy as copied for the AGI measure | OPEN: my pick, the user told me to go ahead with wages.py (R25) | code/build/wages.py |
-| 34 | a bank year with no W-2 wages | two cases kept apart: a bank row that year with null wages counts as 0 (wages_missing marks it), as income.py counts a year with no AGI; no bank row that year drops the person-year, it is neither a zero nor a row | user (R25 item 6) | wages.py |
-| 35 | dollars | real dollars of 2021, the workforce paper's year; wages are not topcoded. PROPOSED by me, not in the spec: for Matt to confirm | user kept it but marked it proposed (R25); OPEN: Matt | metafile.py: real_dollars |
-| 36 | the stack's event window and the samples | the panel keeps event years -5 to 10, the paper's Figure 1 range. The sample at each event year is everyone observed in that year, for now, so the N falls at the ends: event years -5 and -4 need enrollment from 2004 and 2003 (wages start in 1999), and event year 10 needs enrollment by 2015 (wages end in 2025); full -5 to 10 coverage means enrollment 2004-2015. N treated and N control per event year are reported under each figure. The summary-table measures, pre-program earnings (-3 to -1) and the mean over 2 to 5, cover everyone: all 38,180 people have every one of those event years (checked) | user (R28) | the wages step, the analysis |
-| 37 | what the figures show and pool | mean wages for treatment and control by event year in levels, one figure per program plus one pooled. The effect is raw treatment minus control: no regression adjustment, no normalization. For the pooled figure the difference is taken within each stratum (program x site x enrollment year) and averaged across strata weighted by stratum size, because treatment shares differ across sites and cohorts. The weight is the stratum's number of people observed in that event year, and a stratum without both arms in a year would be left out (none is: every stratum has both arms at every event year, checked) | user (R25 item 7, R28, R29); the weight definition and the one-arm rule are OPEN: my pick | the figures, not written |
-| 38 | the Year Up PTC trial | the people whose engagements-file RCT flag is Treatment or Control, at the seven site-cohorts OI's yearup_data_check lists (BAL July 2018 and January 2019; BELLV January 2019, July 2019, January 2020; BMCC July 2019, January 2020). Only five columns of the non-de-identified engagements file are read: the two keys, the flag, the site and the cohort label. The rows are matched to the de-identified Year Up file on pace_id (six digits) and engagement_id; source_id is its contact_id and yob its yob. 621 flag rows, 621 matched, 0 unmatched; 553 distinct people (the PTC report has 552; 389 treated, here 390), one row each, earliest enrollment year; no PACE contact is in PTC. Other flag rows at other sites or cohorts (169 of the 790 in the file) are not the trial and are not used | user (R25 item 4) for including PTC and reading only what is needed; the site-cohort set and the dedupe are OPEN: my pick | make_participants.py: PTC_COHORTS, the PTC block |
-| 39 | enrollment year: PTC | the cohort label's year minus one, as PACE (the label is the graduation date of a one-year program). The PTC report's Exhibit B-7 puts the first classes at 8/2017 for the label July 2018, so the sample enrolled 2017-2019 and the window keeps everyone derived as 2017 | user (R28) | make_participants.py: the PTC block, WINDOWS |
-| 40 | the fake treatment effect | for each treated person, the site's RCT estimate from the paper's table (Workforce Spinoffs.pdf), in 2021 dollars, taken into each tax year's dollars with inflation_adjust, added to wages from event year 1 on, through 2025; event year 0 is untreated; nothing else is added, so the variation is the generator's. PTC's pooled "access to PTC" estimate (3,448) is used for all three PTC sites; STED LA is the pooled 1,262; ERA R2 is 407 and R3 (Riverside PASS) 1,493. The pipeline recovers them roughly (a scratch check, not committed): of the 30 program-site cells with 300 or more people, 28 are within two standard errors. Across all 39 program-site cells, weighting each by its number of people, the recovered mean is 1,566 (standard error 210) against the paper's estimates under the same weights, 1,336, so the gap is 1.1 standard errors. Both figures use the same weights, so the weighting does not explain the gap; it is sampling noise in one draw | user (R25 item 8) | make_databank.py: EFFECTS |
-| 41 | ERA site codes | LP is LA Reach for Success and LE is LA Enhanced Job Club, as the paper's table has them; the site codes in the file are kept as they are. | user (R25: record the finding) | make_participants.py, make_databank.py: EFFECTS |
-| 42 | the outcome window | event years 2 to 5: the mean annual W-2 earnings 2 to 5 years after enrollment, the paper's baseline (the draft's footnote and the disclosure tables' labels). Year-2-only measures in the paper (cohort table, persistence correlation, noise-adjusted RMSE) are later diagnostics, not our headline | user (R28) | the analysis, not written |
-| 43 | the synthetic bank's draws | the oi-build generator's own: AGI by age (35,000 + 1,500 per year over 17, sd 45%, 2% negative), wages 78% of AGI (sd 15%) with 12% of adult rows having no W-2, gender and race shares, 19% Hispanic; seed 20261220. Simplified for participants only: one gender, race and Hispanic origin per person (no second race, no changes, no missing), no deaths, no geography so AGI is always present from age 17, no spouse wages, no parents. A row for every year in the calendar from birth on. Wages are null outside WAGES_START to WAGES_END. Note the age profile has no cap, so a participant in their 60s or 70s earns far more than a young one: the generator's shape, not ours | OPEN: my pick, following the generator; the user agreed to the participants-only bank (R25) | make_databank.py |
-| 44 | how the effect meets missing W-2s | the amount added to an existing wage is the site's estimate divided by 0.88, the share of adult rows that have a W-2. The paper's effect is on mean earnings with no W-2 counted as 0, which is how the wages step counts it, so the recovered mean is about the estimate. Without the division it would come back about 12% low | OPEN: my pick | make_databank.py |
-| 45 | where the bank is written | data/raw/partitioned/{birth_year}/db_cohort{birth_year}_synthetic.parquet, the databank's layout, only the people in List 2. It holds no treatment or enrollment year; those come from List 2. Columns written: pik, yr, dobcc, dobyy, gender, race and hisp (2000 and 2010), adjgross, wages | OPEN: my pick | make_databank.py |
-| 46 | what List 1 takes from a file that is not de-identified | List 1 is `participants_deidentified.parquet`: what it takes from that file is not an identifier. From the non-de-identified Year Up engagements file the script reads five columns: the two keys (used only to match to the de-identified file, not written), the PTC RCT flag (becomes `treated`), the site (becomes `site`) and the cohort label (becomes `enroll_year`). The de-identified Year Up file has neither site nor cohort, so those two come from the same file as the flag. No name, SSN, address or other direct identifier is read or carried | user (R25 item 4: read only what is needed, no identifiers) | make_participants.py: the PTC block |
-| 47 | real databank column names in an outside repo | the real databank's column names, as they appear in db_schema.py (an oi-build copy) and are used by wages.py and make_databank.py (`wages`, `adjgross`, `yr`, `dobcc` and the rest), stay as they are | user | db_schema.py, wages.py, make_databank.py |
-| 48 | cutting unused code from our oi-build copies | utilities.py loses the ACS, crosswalk and Atlas code, the bank-span helpers, the parent-link and address constants and the fixed sources other than the databank (990 -> 597 lines); filepaths.py loses the matching public-table paths. Nothing the project runs used them. income.py, demographics.py, db_schema.py and build_plan.py are untouched for now. The parent-link constants come back with parent_child_linkages when parents are added | user (asked to check the code for length, and said our copies can be edited) | utilities.py, filepaths.py: `# changed for this project` |
-| 49 | how code/build is organized | the synthetic inputs (make_participants.py, make_databank.py) sit in code/build/synthetic_db/; the metafile runs both when SYNTHETIC says so ("if missing": once per person, "remake": after a change there, None inside), then the build. build_plan.py is dropped (it served a Makefile the project does not have), so the metafile calls utilities.run directly and passes DEBUG and JOB. Every path is in filepaths.py and starts at the project root (ROOT), so no script changes folder: the de-identified source (DEIDENTIFIED), List 1 and List 2. WAGES_START and WAGES_END live only in wages.py (not on the metafile line), event_window and real_dollars only on the metafile line. Our db_schema.py keeps only the columns the build reads or writes (its casting script is dropped), and utilities.scan ignores any other column a file has. wages.py loses the bank= test argument. Comments are cut to what a reader here does not already know. Outputs checked identical before and after. The EFFECTS table stays in make_databank.py | user (R31, R32, R33, R34) | code/build: filepaths.py, metafile.py, wages.py, db_schema.py, utilities.py, synthetic_db/ |
+- The paper's cell estimates add strata fixed effects within a site (its footnote 17).
 
-## Later (out of scope for the first pass; not blockers)
+## Later (out of scope for the first pass)
 
-The first pass is the six programs in the Workforce Spinoffs PDF. Questions to settle if one of these is added.
-
-- **Year Up Mini.** It has no control group: it compares regular with augmented treatment. The flag is `Mini_Experiment_Group` in the same engagements file as PTC.
-- **Merit America, GCCF, MLT, BottomLine and ActivateWork.** All are too recent to observe the participants' kids, which is what the paper's outcomes need.
-  - Merit America and GCCF: `study_treatment_group` takes the values P0, P1, P2, C1, C2 and NS, beside the flags `in_rct_samp`, `in_rct_control`, `in_compare_pool` and `not_in_study`: which are treated and which control? Which date is the assignment date, `ra_date` or one of the `enrollment_date` fields? Are the Merit and GCCF files the same trial?
-  - MLT: what do the `ra_code` values and `raratiof` (the assignment ratio) mean?
-  - BottomLine: the data folder is empty; does the data exist and can it be synced?
-  - ActivateWork: the de-identified file has no assignment field (only `status` and `programname`); was it randomized, and where is the assignment?
+- Year Up Mini: no control group (regular vs augmented); flag `Mini_Experiment_Group` in the PTC engagements file.
+- Merit America, GCCF, MLT, BottomLine, ActivateWork: too recent to observe the participants' kids. Open: Merit/GCCF group codes and assignment date; MLT `ra_code`; BottomLine data missing; ActivateWork has no assignment field.
+- Parents and spouses in the bank, for parent-based percentile ranks and the link to kids.

@@ -10,15 +10,16 @@ Arguments on the metafile line
     sample_frame     List 2: pik, program, site, enroll_year, treated, birth_year
     event_window     [FIRST, LAST] event years kept (choice 36)
     real_dollars     the year's dollars of wages_real (choice 35)
+    topcode          wages_real above this is set to it, year by year (choice 35)
 
-Output columns: pik, program, site, enroll_year, treated, yr, event_year, wages (dollars of yr), wages_missing,
-wages_real.
+Output columns: pik, program, site, enroll_year, treated, yob (the bank's), yr, event_year, wages (dollars of yr), wages_missing,
+wages_real (real_dollars dollars, top-coded).
 '''
 from pathlib import Path
 
 import polars as pl
-from oi_tools.helpers import inflation_adjust
 
+from cpi import adjust
 from utilities import PIK, databank_pull, save
 
 WAGES_START, WAGES_END = 1999, 2025     # choice 30: the tax years W-2 wages cover; make_databank reads them too
@@ -26,10 +27,11 @@ WAGE_COL = "wages"                      # choice 32: the person's own W-2 wages
 KEEP = [PIK, "program", "site", "enroll_year", "treated"]
 
 
-def validate(out: pl.DataFrame, people: pl.DataFrame, records: pl.DataFrame, event_window: list[int]):
+def validate(out: pl.DataFrame, people: pl.DataFrame, records: pl.DataFrame, event_window: list[int], topcode: int):
     assert not out.select(PIK, "event_year").is_duplicated().any(), "duplicate rows by pik x event_year"
     assert out["event_year"].is_between(*event_window).all(), "row outside the event window"
     assert out["yr"].is_between(WAGES_START, WAGES_END).all(), "row outside the wages years"
+    assert (out["wages_real"] <= topcode).all(), "wages_real above the top-code"
     # the bank's records joined again, so a wrong join in run() cannot agree with itself
     held = (people.select(PIK, "enroll_year").join(records, on=PIK)
             .filter((pl.col("yr") - pl.col("enroll_year")).is_between(*event_window)))
@@ -45,25 +47,25 @@ def summarize(out: pl.DataFrame) -> dict[str, float]:
                       pl.col("wages_real").median().alias("median_wages_real")).row(0, named=True)
 
 
-def run(output: Path, sample_frame: Path, event_window: list[int], real_dollars: int) -> pl.DataFrame:
+def run(output: Path, sample_frame: Path, event_window: list[int], real_dollars: int, topcode: int) -> pl.DataFrame:
     people = pl.read_parquet(sample_frame)
     if people.select(PIK).is_duplicated().any():
         raise ValueError("the participant list has a pik twice")
 
     cohorts = sorted(people["birth_year"].unique().to_list())       # open only these cohorts' files
     records = (databank_pull({"yob": cohorts}, [WAGE_COL], years=(WAGES_START, WAGES_END))
-               .select(PIK, "yr", WAGE_COL).collect(engine="streaming"))
+               .select(PIK, "yob", "yr", WAGE_COL).collect(engine="streaming"))
 
     out = (people.select(KEEP).join(records, on=PIK, how="inner")
            .with_columns(event_year=(pl.col("yr") - pl.col("enroll_year")).cast(pl.Int64),
                          wages_missing=pl.col(WAGE_COL).is_null())
            .filter(pl.col("event_year").is_between(*event_window))
            .with_columns(wages=pl.col(WAGE_COL).fill_null(0))
-           .with_columns(wages_real=inflation_adjust("wages", from_year="yr", to_year=real_dollars))
-           .select(*KEEP, "yr", "event_year", "wages", "wages_missing", "wages_real")
+           .with_columns(wages_real=adjust("wages", from_year="yr", to_year=real_dollars).clip(upper_bound=topcode))
+           .select(*KEEP, "yob", "yr", "event_year", "wages", "wages_missing", "wages_real")
            .sort(PIK, "event_year"))
 
-    validate(out, people, records, list(event_window))
+    validate(out, people, records, list(event_window), topcode)
     save(out, output, summarize(out))
     return out
 

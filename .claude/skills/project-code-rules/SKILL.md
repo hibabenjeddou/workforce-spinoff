@@ -1,6 +1,6 @@
 ---
 name: project-code-rules
-description: Rules for writing or changing code in workforce-spinoff. Every choice goes to the user and into a numbered row of code/DECISIONS.md, the user's brief is kept word for word in code/REQUEST.md, and code stays short and plain. Use when writing or editing any script here (make_participants.py, metafile.py lines, analysis scripts), when adding a build step, or when a value the user did not give is about to go into the code.
+description: Rules for writing or changing code in workforce-spinoff. Every choice goes to the user and into a numbered one-line entry of code/DECISIONS.md, each request is one line in code/REQUEST.md, and code stays short and plain. Use when writing or editing any script here (make_participants.py, metafile.py lines, analysis scripts), when adding a build step, or when a value the user did not give is about to go into the code.
 ---
 
 # Code rules for workforce-spinoff
@@ -11,8 +11,8 @@ sections, and the example-matching tables, none of which apply here. The paths a
 
 ```
 code/
-  REQUEST.md       the user's brief, word for word, numbered R1, R2, ..., each item checked off as it is built
-  DECISIONS.md     every choice in the project: what was chosen, by whom, and where it is used
+  REQUEST.md       the user's requests, one line each, numbered R1, R2, ..., with what came of each
+  DECISIONS.md     every choice in the project, one line each: what was chosen, by whom, and where it is used
   build/           make_participants.py, metafile.py, filepaths.py, and the oi-build copies
   analysis/        scripts that turn data/derived into results/
 results/           tables and figures the analysis writes
@@ -28,15 +28,15 @@ paper/             the LaTeX that assembles results/
 - **You do not make the project's choices.** A choice is any value the user did not give. Find it, put it to the user with
   its options, and use what they say. A default, whether a module's or an earlier script's, is an option to offer, not an
   answer. The one way to go ahead without an answer is when the user says to, and then the choice stays marked open.
-- **No choice is buried.** Every choice is a numbered row in `code/DECISIONS.md`, and every line of code that carries one says
+- **No choice is buried.** Every choice is a numbered line in `code/DECISIONS.md` (one line, no tables or paragraphs), and every line of code that carries one says
   so (`# choice 7`). A value in the code with no instruction behind it and no choice number is a bug.
 - **What counts as a choice.** A value the user did not give that could change a number in the results: who is in the
   participant list or the sample, how a measure is built, what a join keeps (`how=`), what is filled in or dropped
   (`fill_null`, `strict=False`, a default), each filter, control, fixed effect and estimator option. One number may cover the
   arguments that make up one decision. Not choices: what a module fixes (the keys its Columns name), run settings (`DEBUG`,
   `JOB`, `PREVIEW`), output paths, and labels and descriptions, which you draft and list in your report.
-- **Nothing the user said is dropped.** Their brief goes into `code/REQUEST.md` as they wrote it. Each item is built, or put
-  back to them as a choice or as something you could not do.
+- **Nothing the user said is dropped.** Each request goes into `code/REQUEST.md` as one line summing it up, never copied
+  verbatim. Each is built, or put back to them as a choice or as something you could not do.
 - **Our copies can change to fit this project; the oi-build repo is never touched.** The oi-build copies (`income.py`, `demographics.py`, `utilities.py`, `db_schema.py`)
   start with a "copied from" line. Do not edit the oi-build repo. If a copy needs a change for this
   project, make it in our copy, mark it `# changed for this project: <what>` under the "copied from" line, add a row to
@@ -59,7 +59,7 @@ paper/             the LaTeX that assembles results/
   output, questions to the user, and the report at the end. Write as a colleague who knows the work would, for a reader who
   was not in this conversation: plain and direct. Say what you know flatly. Say what you did not check once, where it
   matters, with what would settle it. No narrating the work, no closing line that repeats what was just said, no flourish
-  of three where one is the point. `REQUEST.md` keeps the user's words as they wrote them.
+  of three where one is the point.
 - **Over-engineering is a bug here, not a style point.** Section 5 lists what is out: config layers, broad exception handlers,
   validation frameworks, temporary-output machinery.
 
@@ -185,7 +185,7 @@ Stop, say what you hit, and ask, when:
 ## 8. Mistakes made here, and how not to repeat them
 
 A mistake of yours that the user catches and you correct later does not go in `code/DECISIONS.md` or `code/REQUEST.md`: those
-hold the project's choices and the user's words, not your errors. It goes here, as what happened and what to do instead.
+hold the project's choices and the user's requests, not your errors. It goes here, as what happened and what to do instead.
 Add to this list when it happens again.
 
 1. **A co-author trailer on commits.** The commits ended with a `Co-Authored-By` line, and the user's style is one short line.
@@ -212,3 +212,6 @@ Add to this list when it happens again.
    copies may be changed or cut to fit the project. I left 268 unused lines of ACS, crosswalk and Atlas code in `utilities.py`
    and called the copies off limits. *Instead:* when asked to check for length, check the copies too, cut what nothing here
    uses, mark each change `# changed for this project` and add a row to `DECISIONS.md`.
+4. **Building machinery for a one-off check.** A placebo check got its own setting, folders and function refactors of the
+   bank and table scripts; the user only wanted the result. *Instead:* run a one-off check from the scratchpad, leave the
+   project code as it was, and record the result as one DECISIONS line.

@@ -1,7 +1,8 @@
 # analysis
 
-Scripts that read data/derived and write the tables and figures to results/. Nothing here yet.
+Python scripts that read data/derived and write the tables and figures to results/. The build's metafile runs them.
 
-Planned, one script per result:
-- participant_summary: the summary-stats table of the RCT sample (count, gender, age, pre-program earnings)
-- income_impact: treatment minus control on adults' income, by year relative to enrollment
+- tables.py: Table 1 (the participants: N, % female, race, age at enrollment, pre-program earnings, treated and control)
+  and Table 2 (mean W-2 over event years 2 to 5: treated minus control per program-site cell, averaged by number
+  treated), as LaTeX.
+- To come: the Figure 1 panels.

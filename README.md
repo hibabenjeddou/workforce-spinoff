@@ -22,9 +22,9 @@ code/
                       names every path
     synthetic_db/     make_participants.py (the participant lists) and make_databank.py (the synthetic bank):
                       the synthetic inputs, never run inside
-  analysis/           scripts for the summary table and the impact figure; to be written
-  REQUEST.md          the user's requests, in their words, each marked built or not
-  DECISIONS.md        every choice, numbered, with who decided it and where it is used
+  analysis/           tables.py writes Table 1 and Table 2 to results/; the Figure 1 panels are to come
+  REQUEST.md          the user's requests, one line each, with what came of them
+  DECISIONS.md        every choice, one numbered line each: who decided it and where it is used
 data/
   raw/                the databank (synthetic on the outside) and the participant list    gitignored
   derived/            what the build writes                                                gitignored
@@ -232,8 +232,8 @@ person per event year to `data/derived/wages_panel.parquet`.
   `wages` is the person's own W-2 wages.
 - A bank row with no wages counts as 0 (`wages_missing` marks it). A year the bank has no row for is not in the output: it is
   neither a zero nor a mislabeled row. Event years -5 and -4 are therefore thin for the early cohorts, and event year 10 for the late ones.
-- Wages are also written in 2021 dollars (`wages_real`). 2021 and the outcome window (event years 2 to 5) are my proposals,
-  not in the spec, for Matt to confirm.
+- Wages are also written in 2025 dollars, top-coded at $200,000 a year (`wages_real`), as in the paper. The CPI-U
+  table is fixed in `cpi.py`; nothing is fetched.
 
 ### Folders and paths
 
@@ -252,7 +252,7 @@ Short one-line messages, no co-author trailer. Commit only when asked, and do no
 
 ### Still open
 
-For Matt: 2021 dollars. Still to write: the analysis scripts (summary table, figures), the PDF and the
+Still to write: the analysis scripts (summary table, figures), the PDF and the
 plain-language document.
 
 ### What the analysis will show
@@ -271,15 +271,13 @@ plain-language document.
 ```bash
 pip install -r code/build/requirements.txt
 export WF_DEIDENTIFIED=".../workforce_training/data/raw"
-python code/build/metafile.py            # needs a python with oi_tools
+python code/build/metafile.py
 ```
 
 The metafile's `SYNTHETIC` setting: `"if missing"` makes the participant lists and the synthetic bank the first time (each
 person once, since `data/` is not in git), `"remake"` makes them again after a change in `synthetic_db/`, `None` inside.
 The two scripts in `synthetic_db/` also run on their own. Every path starts at the project root, so this runs from any
 folder.
-
-Every path starts at the project root, so these run from any folder.
 
 ## Status
 

@@ -13,16 +13,16 @@ import sys
 from pathlib import Path
 
 import polars as pl
-from oi_tools.helpers import inflation_adjust
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))     # code/build
+from cpi import factor
 from db_schema import YEARS, schema
 from filepaths import DATA_DIR, PARTICIPANTS
+from synthetic_db.effects import EFFECT_DOLLARS, EFFECTS
 from wages import WAGES_END, WAGES_START
 
 # ======== SETTINGS
 SEED = 20261220                    # choice 43
-EFFECT_DOLLARS = 2021              # the paper's estimates are in 2021 dollars
 # the generator's draws (choice 43)
 AGI_MIN_AGE = 17
 AGI_BASE_MEAN = 35_000
@@ -39,35 +39,16 @@ RACE_SHARES = [0.68, 0.17, 0.09, 0.06]
 HISP_RATE = 0.19
 GENDERS = ["female", "male"]
 GENDER_SHARES = [0.508, 0.492]
+COLUMNS = ["pik", "yr", "dobcc", "dobyy", "gender", "adjgross", "wages", "race1_2000", "race1_2010", "hisp_2000", "hisp_2010"]
+# one factor per wages year: 2021 dollars into that year's dollars
+FACTOR = {yr: factor(EFFECT_DOLLARS, yr) for yr in range(WAGES_START, WAGES_END + 1)}
 
-# choice 40: each (program, site)'s RCT estimate, 2021 dollars, from the paper's table (Workforce Spinoffs.pdf).
-# ERA R3 is Riverside PASS; ERA LP is Reach for Success and LE Enhanced Job Club (choice 41). STED LA pools PWE and
-# OJT. PTC uses the pooled "access to PTC" estimate at every site.
-EFFECTS = {
-    ("STED", "CSGA"): 897, ("STED", "YAIP"): 308, ("STED", "MN"): 836, ("STED", "LA"): 1262,
-    ("STED", "CSCS"): 1223, ("STED", "SF2"): 1744,
-    ("ERA", "HO"): -724, ("ERA", "CC"): 878, ("ERA", "FW"): 1952, ("ERA", "IL"): 1055, ("ERA", "R2"): 407,
-    ("ERA", "R3"): 1493, ("ERA", "ME"): -387, ("ERA", "SC"): -563, ("ERA", "LP"): -61, ("ERA", "LE"): -679,
-    ("ERA", "CL"): -1000, ("ERA", "SA"): 518, ("ERA", "EU"): -869,
-    ("PTC", "BAL"): 3448, ("PTC", "BELLV"): 3448, ("PTC", "BMCC"): 3448,
-    ("SEIS", "JVS"): 1006, ("SEIS", "PS"): 7362, ("SEIS", "QP"): 3322, ("SEIS", "WRTP"): 1707,
-    ("WorkAdvance", "PS"): 6424, ("WorkAdvance", "TE"): 4747, ("WorkAdvance", "SN"): 3724, ("WorkAdvance", "MS"): 735,
-    ("PACE", "NY"): 7721, ("PACE", "NCR"): 8891, ("PACE", "SF"): 20170, ("PACE", "RI"): 5201, ("PACE", "GA"): 7049,
-    ("PACE", "MA"): 5732, ("PACE", "WA"): 6396, ("PACE", "IL"): 4292, ("PACE", "SV"): 22980,
-}
 
 # ======== THE PEOPLE
 people = pl.read_parquet(PARTICIPANTS).sort("pik")
-unpriced = people.select("program", "site").unique().filter(
-    ~pl.struct("program", "site").is_in([{"program": p, "site": s} for p, s in EFFECTS]))
-if unpriced.height:
-    raise ValueError(f"no RCT estimate for these program-sites: {unpriced.rows()}")
-
-# one factor per tax year: 2021 dollars into that year's dollars
-to_year = (pl.DataFrame({"yr": YEARS})
-           .with_columns(factor=inflation_adjust(pl.lit(1.0), from_year=EFFECT_DOLLARS, to_year="yr"))
-           .to_dict(as_series=False))
-FACTOR = dict(zip(to_year["yr"], to_year["factor"]))
+unpriced = set(people.select("program", "site").unique().iter_rows()) - set(EFFECTS)
+if unpriced:
+    raise ValueError(f"no RCT estimate for these program-sites: {sorted(unpriced)}")
 
 # ======== THE ROWS
 rng = random.Random(SEED)
@@ -102,7 +83,6 @@ for pik, program, site, enroll_year, treated, yob in people.select(
                      race if yob <= 2000 else None, race if yob <= 2010 else None,
                      hisp if yob <= 2000 else None, hisp if yob <= 2010 else None))
 
-COLUMNS = ["pik", "yr", "dobcc", "dobyy", "gender", "adjgross", "wages", "race1_2000", "race1_2010", "hisp_2000", "hisp_2010"]
 bank = pl.DataFrame(rows, orient="row", schema={c: schema[c] for c in COLUMNS})
 
 # ======== CHECKS
@@ -121,3 +101,4 @@ for (cohort,), part in bank.group_by("cohort"):
 in_years = bank.filter(pl.col("yr").is_between(WAGES_START, WAGES_END))
 print("bank:", bank.height, "rows,", bank["pik"].n_unique(), "people,", bank["cohort"].n_unique(), "cohorts")
 print("wages null in rows", WAGES_START, "to", WAGES_END, ":", in_years["wages"].null_count(), "of", in_years.height)
+
