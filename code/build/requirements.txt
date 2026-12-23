@@ -1,12 +1,3 @@
-# copied from oi-build (master zip of 2026-12-11, no commit hash): requirements.txt
-# python 3.14.5
-# setup:  python -m venv .venv
-#         .venv/Scripts/pip install -r requirements.txt   (windows)
-#         .venv/bin/pip install -r requirements.txt       (linux, incl. census)
+# python 3.14; pip install -r code/build/requirements.txt
 polars==1.44.2
-oi-tools==0.14.1  # rich, PBS jobs, inflation_adjust and weighted_rank (both income), census_api (code/public)
-numpy==2.5.4      # the Stata disclosure tests, which recompute every estimate
-pandas==3.0.6     # the .dta hand-off to Stata (utilities.write_dta), and the Stata disclosure tests
-openpyxl==3.1.5   # reading the disclosure workbooks: the Stata tests, pipeline_report, the CSV export for papers
-truststore==0.10.4  # code/public downloads check certificates against the system's store, as a browser does
-xlrd==2.0.1       # code/public reading USDA's 1990 CZ workbook, an .xls (pandas reads it with xlrd)
+matplotlib==3.11.0

@@ -59,14 +59,14 @@ ERA & SEIS & WorkAdvance & STED & PACE & PTC \\
 \end{center}
 
 \begin{itemize}
-\item ERA's 2000--01 enrollees are flagged and left out, matching the workforce project. W-2 data begin in 1999, so they have no full three-year pre-period.
+\item ERA's 2000--01 enrollees are left out.
 \item PTC: everyone flagged as in the trial, across its seven site--cohort groups.
 \end{itemize}
 
 \section{Wages}
 
 \begin{itemize}
-\item Own W-2 wages, 1999 to 2025, all the years W-2 records cover.
+\item Own W-2 wages, summed over employers, 1999 to 2025.
 \item 2025 dollars (CPI-U annual average).
 \item Capped at \$200{,}000 a year before averaging, as in the paper.
 \item Every year 1999--2025 counts; a year with no W-2 is \$0 (the paper's rule).
@@ -134,7 +134,7 @@ Outcome window: years 2 to 5 & the paper's baseline & paper \\
 \addlinespace[2pt]
 2025 dollars, \$200k cap & the paper's scale & paper \\
 \addlinespace[2pt]
-Raw means, no strata fixed effects & matches the paper's Figure 1; its tables use strata FE (footnote 17), a known gap & us \\
+Raw means, no strata fixed effects & the paper's Figure 1; its tables add strata FE (footnote 17) & us \\
 \addlinespace[2pt]
 Cell weights = number treated & how the workforce project pools sites & WF code \\
 \addlinespace[2pt]
@@ -157,15 +157,15 @@ Race groups: Hispanic / white / Black / other & Asian in other for now; grouping
 
 \section{Synthetic data}
 
-There is no tax data outside Census, so a synthetic stand-in exercises the pipeline. None of it is the method.
+Outside Census, synthetic data stand in for the tax data. Nothing in this section is part of the method.
 
 \begin{itemize}
 \item Fake IDs for everyone.
-\item A fake tax panel: a general population from the oi-build generator, with the participants planted in it. Earnings rise with age in it, and STED's treated are a bit older, so STED's synthetic effect lands above its planted one.
+\item A fake tax panel: a general population from the oi-build generator, with the participants planted in it.
 \item Demographic records disagree or go missing for some people, as in the real bank.
 \item Parents and spouses are built in, off for now.
 \item Birth years come from the program files; missing or impossible ones get the program's median age.
-\item Planted effects: each treated person's fake wages carry their site's estimate from the paper, from event year 1 on. The real run minus a zero-effect rebuild matches every planted effect within about 1\%.
+\item Planted effects: each treated person's fake wages carry their site's estimate from the paper, from event year 1 on.
 \end{itemize}
 
 \vspace{4pt}

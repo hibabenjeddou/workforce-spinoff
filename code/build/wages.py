@@ -1,4 +1,4 @@
-# written for this project, started from income.py
+# written for this project
 '''
 wages: each participant's W-2 wages by event year (tax year minus enrollment year), one row per person per event year.
 

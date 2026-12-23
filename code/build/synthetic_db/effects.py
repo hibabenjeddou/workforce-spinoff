@@ -1,7 +1,6 @@
 '''
 The planted effects: each (program, site)'s RCT estimate from the paper's estimates table (Workforce Spinoffs.pdf),
-read by make_databank.py, which adds them to treated wages, and by code/analysis/tables.py, which shows them beside
-what comes back (choices 40, 53).
+added to treated wages by make_databank.py (choice 40).
 '''
 EFFECT_DOLLARS = 2021      # the table states none; the paper's text quotes the same estimates x 1.19, 2025/2021 CPI-U
 

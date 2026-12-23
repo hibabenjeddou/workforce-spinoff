@@ -33,11 +33,11 @@ paper/             the LaTeX that assembles results/
 - **What counts as a choice.** A value the user did not give that could change a number in the results: who is in the
   participant list or the sample, how a measure is built, what a join keeps (`how=`), what is filled in or dropped
   (`fill_null`, `strict=False`, a default), each filter, control, fixed effect and estimator option. One number may cover the
-  arguments that make up one decision. Not choices: what a module fixes (the keys its Columns name), run settings (`DEBUG`,
-  `JOB`, `PREVIEW`), output paths, and labels and descriptions, which you draft and list in your report.
+  arguments that make up one decision. Not choices: what a module fixes (the keys its Columns name), run settings (`SYNTHETIC`),
+  output paths, and labels and descriptions, which you draft and list in your report.
 - **Nothing the user said is dropped.** Each request goes into `code/REQUEST.md` as one line summing it up, never copied
   verbatim. Each is built, or put back to them as a choice or as something you could not do.
-- **Our copies can change to fit this project; the oi-build repo is never touched.** The oi-build copies (`income.py`, `demographics.py`, `utilities.py`, `db_schema.py`)
+- **Our copies can change to fit this project; the oi-build repo is never touched.** The oi-build copies (`demographics.py`, `utilities.py`, `db_schema.py`)
   start with a "copied from" line. Do not edit the oi-build repo. If a copy needs a change for this
   project, make it in our copy, mark it `# changed for this project: <what>` under the "copied from" line, add a row to
   `code/DECISIONS.md`, and tell the user. Cutting what the project does not use is such a change. If the change belongs in
@@ -87,7 +87,7 @@ your pick, but mark the choice open (`# choice 7 OPEN` and an OPEN row in `DECIS
 Never close an open choice yourself.
 
 A choice that turns up later, such as a join that loses rows you did not expect, is a new numbered choice, put to the user the
-same way. A number is never reused or renumbered; a dropped choice stays as a row marked withdrawn. When the user changes an
+same way. A number is never reused or renumbered; a dropped choice's row is removed, leaving a gap. When the user changes an
 answer, change its row (same number, new value), search for the number, change every line that carries it, and rerun from
 the earliest step the choice reaches.
 
@@ -119,10 +119,8 @@ the earliest step the choice reaches.
   choice. Check one case by hand on a small input, and say in your report what you checked and that no test covers it.
 - `make_participants.py` is outside-only and not a metafile module: a flat, sectioned script, read-only on its sources. Its
   rules still go in `DECISIONS.md`.
-- Run small first: set `DEBUG` to a pik suffix, run `python code/build/metafile.py`, and read the card printed after each
-  module. A card that surprises you (fewer rows than people in the frame, a column mostly empty) is a finding to tell the user,
-  often a choice to put to them, not something to fix quietly. Then set `DEBUG = None` and run in full. A debug run writes under
-  `results/debug/` and `data/derived/debug/`.
+- Run `python code/build/metafile.py` and read the counts each module prints. A count that surprises you (fewer rows than
+  people in the frame, a column mostly empty) is a finding to tell the user, often a choice to put to them.
 - Analysis scripts are written after the build and follow the same rules: every number in the PDF traces to a file in
   `results/`, and every line set by a choice carries its number.
 
@@ -158,7 +156,7 @@ checked there. "Concise and not over-engineered" and "inside-ready" are the same
 
 ## 6. Before you report back
 
-1. The build ran in full with `DEBUG = None`, and `data/derived/` holds each file the analysis reads.
+1. The build ran in full, and `data/derived/` holds each file the analysis reads.
 2. Every item in `code/REQUEST.md` is built, or listed as not built and why.
 3. Every `choice N` in the code is a row in `code/DECISIONS.md`, and every row is used where it says. Search both ways.
 4. Every value in each `run(...)` line has a choice tag, or is fixed by the module, a run setting or a label. Read them once,

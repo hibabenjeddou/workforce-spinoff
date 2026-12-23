@@ -1,5 +1,5 @@
 # copied from oi-build (master zip of 2026-12-11, no commit hash): code/build/modules/db_schema.py
-# changed for this project: YEARS runs through 2025 and the casting script is removed (choices 29, 49)
+# changed for this project: YEARS runs through 2025 and the casting script is removed (choice 29)
 '''
 The databank's tax years and its schema. utilities.scan reads with this schema; the synthetic bank writes it.
 '''
