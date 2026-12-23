@@ -1,0 +1,173 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.95in]{geometry}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{tcolorbox}
+\usepackage{booktabs}
+\usepackage{array}
+
+\definecolor{oiblue}{RGB}{31,78,121}
+\definecolor{boxgray}{RGB}{245,245,245}
+
+\titleformat{\section}
+  {\Large\bfseries\color{oiblue}}{\thesection}{0.6em}{}[{\color{oiblue}\titlerule[1pt]}]
+\titlespacing{\section}{0pt}{14pt}{6pt}
+
+\setlist[itemize]{label=--, leftmargin=1.2em, itemsep=2pt, parsep=0pt, topsep=3pt}
+
+\newcommand{\maria}[1]{\begin{quote}\small\itshape Maria: #1\end{quote}}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+\begin{document}
+
+{\LARGE\bfseries\color{oiblue} How the workforce results are put together}\\[2pt]
+Working notes for Matt \,\textperiodcentered\, December 22, 2026 \,\textperiodcentered\, draft, comments welcome
+
+\begin{tcolorbox}[colback=boxgray, colframe=oiblue, title=\textbf{Summary Box}]
+\begin{itemize}
+\item Six RCTs: ERA, SEIS, WorkAdvance, STED, Year Up PACE, Year Up PTC.
+\item Outcome: own W-2 wages. 2025 dollars, capped at \$200{,}000 a year.
+\item Clock: years since random assignment. Event year 0 is the assignment year.
+\item Effect: treated mean minus control mean within each program--site lottery. Sites average up, weighted by number treated.
+\item Outputs: Table 1 (participants), Table 2 (effects, years 2 to 5), Figure 1 (event studies).
+\item Runs outside Census on synthetic data for now. The numbers are placeholders (Section 7).
+\end{itemize}
+\end{tcolorbox}
+
+Conventions follow the Digital Twins paper (``the paper'') and the workforce project. The italic lines follow \textbf{Maria}, an invented participant: treated, Year Up PACE Boston, ``July 2015'' cohort.
+
+\section{Sample}
+
+\begin{itemize}
+\item Everyone randomized is in, no-shows and dropouts included. The estimate is the effect of the offer.
+\item Multi-arm programs (ERA, STED Los Angeles): every arm is treated.
+\item A person appearing twice in a file counts once, at the earliest enrollment year. One program per person.
+\item Enrollment windows:
+\end{itemize}
+
+\begin{center}
+\begin{tabular}{llllll}
+\toprule
+ERA & SEIS & WorkAdvance & STED & PACE & PTC \\
+\midrule
+2002--04 & 2003--08 & 2011--13 & 2011--16 & 2013--14 & 2017--19 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+\item ERA's 2000--01 enrollees are flagged and left out, matching the workforce project. W-2 data begin in 1999, so they have no full three-year pre-period.
+\item PTC: everyone flagged as in the trial, across its seven site--cohort groups.
+\end{itemize}
+
+\section{Wages}
+
+\begin{itemize}
+\item Own W-2 wages, 1999 to 2025, all the years W-2 records cover.
+\item 2025 dollars (CPI-U annual average).
+\item Capped at \$200{,}000 a year before averaging, as in the paper.
+\item A year with a tax record but no W-2 counts as \$0 (oi-build's income rule).
+\item A year with no tax record is left out.
+\end{itemize}
+
+\maria{makes \$250{,}000 in 2020, counted as \$200{,}000. Has a 2012 record with no W-2, so 2012 is \$0.}
+
+\section{Event years}
+
+\begin{itemize}
+\item Event year = calendar year minus enrollment year. The enrollment year is the year of random assignment in each evaluation's file; SEIS uses its enrollment date.
+\item Year Up cohort labels (``July 2015'') give the month the one-year program ends. Enrollment year is the label's year minus one.
+\end{itemize}
+
+\maria{``July 2015'' cohort, so enrolled 2014. Pre-period (years $-3$ to $-1$): 2011--13. Outcome years (2 to 5): 2016--19.}
+
+\section{Treatment effects}
+
+\begin{itemize}
+\item Effect = treated mean $-$ control mean (for now).
+\item Cell = one program $\times$ one site (for PTC it's the whole program). 37 total.
+\item Wages over years 2 to 5: person average first.
+\item A program's effect averages its cells, weighted by number treated.
+\item STED LA's two arms share one control group and count as one pooled cell.
+\end{itemize}
+
+\maria{treated in PACE $\times$ Boston: 150 treated, 75 control. PACE = nine cells averaged, Boston's weight = 150.}
+
+\section{Results and output}
+
+\textbf{Table 1: Participants, by Program and Treatment Group.} Per program, treated and control side by side.
+\begin{itemize}
+\item N, share female, race shares (Hispanic, non-Hispanic white, Black, other), age at enrollment, pre-program wages (years $-3$ to $-1$).
+\item Demographics come from the tax data; a person's most common value wins when records disagree. Age is enrollment year minus the tax data's birth year.
+\item The All row pools everyone, with no treated--control split.
+\end{itemize}
+
+\textbf{Table 2: Treatment Effects on Earnings, by Program.} Per program: treated mean, control mean, effect, for wages over years 2 to 5.
+\begin{itemize}
+\item Columns are cell-weighted, so treated minus control equals the effect in every row.
+\item No all-programs row.
+\end{itemize}
+
+\textbf{Figure 1: Randomized Trial Estimates: Event Study.} The paper's Figure 1 without its DML series. Same people in every plotted year; 95\% confidence intervals.
+\begin{itemize}
+\item[A] PACE: treated and control wages by event year, nine sites and both cohorts pooled, drawn as 2010--24.
+\item[B] PACE: the effect, year by year.
+\item[C] Per Scholas (SEIS): treated and control wages, 2001--15.
+\item[D] LA Paid Work Experience vs.\ the LA control group, 2009--24.
+\item Panels pool a trial's people directly, without cell weights.
+\end{itemize}
+
+\maria{in panel A's treated line; her 2016--19 average is in PACE's Table 2 row.}
+
+\section{Decisions}
+
+\begin{center}
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.3in}>{\raggedright\arraybackslash}p{2.7in}l}
+\toprule
+\textbf{What we did} & \textbf{Why} & \textbf{From} \\
+\midrule
+W-2 wages (not AGI) & earnings from work, the paper's outcome & paper \\
+\addlinespace[2pt]
+Outcome window: years 2 to 5 & the paper's baseline & paper \\
+\addlinespace[2pt]
+2025 dollars, \$200k cap & the paper's scale & paper \\
+\addlinespace[2pt]
+Raw means, no strata fixed effects & matches the paper's Figure 1; its tables use strata FE (footnote 17), a known gap & us \\
+\addlinespace[2pt]
+Cell weights = number treated & how the workforce project pools sites & WF code \\
+\addlinespace[2pt]
+No pooled all-programs effect & the paper reports none & paper \\
+\addlinespace[2pt]
+Windows = evaluation enrollment years & WorkAdvance 2011--13 per its 2014 report & reports \\
+\addlinespace[2pt]
+ERA starts 2002 & matches the WF project; no full pre-period before that & WF project \\
+\addlinespace[2pt]
+Year Up enrollment = label year $-$ 1 & the label is the program's end month; PTC report dates agree & WF project \\
+\addlinespace[2pt]
+STED LA pooled in tables, PWE alone in Fig.\ 1D & as in the paper & paper \\
+\addlinespace[2pt]
+Everyone assigned stays in & the estimate is the effect of the offer & us \\
+\addlinespace[2pt]
+Race groups: Hispanic / white / Black / other & Asian in other for now; grouping open & us \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Synthetic data}
+
+There is no tax data outside Census, so a synthetic stand-in exercises the pipeline. None of it is the method.
+
+\begin{itemize}
+\item Fake IDs for everyone.
+\item A fake tax panel holding only the participants, with wages and demographics from a simple generator. Earnings rise with age in it, and STED's treated are a bit older, so STED's synthetic effect lands above its planted one.
+\item Birth years come from the program files; missing or impossible ones get the program's median age.
+\item Planted effects: each treated person's fake wages carry their site's estimate from the paper, from event year 1 on. The real run minus a zero-effect rebuild matches every planted effect within about 1\%.
+\end{itemize}
+
+\vspace{4pt}
+Code: \texttt{workforce-spinoff}. Decisions log: \texttt{code/DECISIONS.md}.
+
+\end{document}
